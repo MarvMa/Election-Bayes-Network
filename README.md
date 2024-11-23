@@ -16,3 +16,4 @@ pip install -r requirements.txt
 ## Data
 
 The historical election data can be downloaded from [Harvard Dataverse](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/PEJ5QU). 
+Unemployment data can be downloaded from (https://github.com/justin-2028/Unemployment-in-America-Per-US-State.git)
