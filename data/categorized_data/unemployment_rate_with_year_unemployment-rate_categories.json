@@ -1,0 +1,36 @@
+{
+    "thresholds": {
+        "Category 1": [
+            null,
+            5.5
+        ],
+        "Category 2": [
+            5.5,
+            7.5
+        ],
+        "Category 3": [
+            7.5,
+            null
+        ]
+    },
+    "categorized_data": {
+        "Category 1": [
+            5.4,
+            4.0,
+            4.9
+        ],
+        "Category 2": [
+            7.2,
+            5.5,
+            5.5,
+            5.8
+        ],
+        "Category 3": [
+            7.7,
+            7.5,
+            7.5,
+            8.1,
+            8.1
+        ]
+    }
+}
