@@ -3,34 +3,28 @@ import pandas as pd
 import json
 from pathlib import Path
 from scipy.stats import beta
+import matplotlib.pyplot as plt
 
-def fit_beta_distribution(category_data):
+def fit_beta_distribution(probabilities):
     """
-    Fits a beta distribution to the given data.
+    Fits a beta distribution to the given probabilities.
 
     Args:
-        category_data (list): List of numerical values in the category.
+        probabilities (list): List of probabilities (0 to 1).
 
     Returns:
         dict: Alpha and beta parameters of the fitted distribution.
     """
-    if len(category_data) < 2:
+    if len(probabilities) < 2:
         raise ValueError("Not enough data points to fit a beta distribution.")
 
-    # Normalize data to the range [0, 1]
-    min_val, max_val = min(category_data), max(category_data)
-    if min_val == max_val:
-        raise ValueError("All data points have the same value, cannot fit beta distribution.")
-
-    normalized_data = [(x - min_val) / (max_val - min_val) for x in category_data]
-
-    # Validate normalized data
-    if not all(0 < x < 1 for x in normalized_data):
-        raise ValueError("Invalid data points after normalization for beta fitting.")
-
     # Fit beta distribution
-    a, b, _, _ = beta.fit(normalized_data, floc=0, fscale=1)
-    return {"alpha": a, "beta": b}
+    try:
+        a, b, _, _ = beta.fit(probabilities, floc=0, fscale=1)
+        return {"alpha": a, "beta": b}
+    except Exception as e:
+        print(f"Error fitting beta distribution: {e}")
+        return None
 
 def process_election_results(election_results_path):
     """
@@ -45,79 +39,133 @@ def process_election_results(election_results_path):
     df = pd.read_csv(election_results_path)
     return dict(zip(df['year'], df['party_simplified']))
 
-def calculate_beta_distributions(feature_data_path, categorized_data_path, election_results_path, output_path):
+def calculate_yearly_probabilities(unemployment_data, election_results):
     """
-    Calculate beta distributions for each feature category and year, grouped by party.
+    Calculate probabilities of election outcomes based on unemployment data.
 
     Args:
-        feature_data_path (str): Path to the feature data CSV.
-        categorized_data_path (str): Path to the categorized data JSON.
-        election_results_path (str): Path to the election results CSV.
-        output_path (str): Path to save the results JSON.
+        unemployment_data (pd.DataFrame): DataFrame containing unemployment rates by year.
+        election_results (dict): Mapping of years to parties.
+
+    Returns:
+        dict: Yearly probabilities grouped by party.
+    """
+    probabilities = {"DEMOCRAT": [], "REPUBLICAN": []}
+
+    for index, row in unemployment_data.iterrows():
+        year = row["year"]
+        unemployment_rate = row["unemployment-rate"] / 100.0  # Normalize unemployment rate
+
+        if year not in election_results:
+            continue
+
+        party = election_results[year]
+
+        # Assume probabilities inversely proportional to unemployment rate as a simple model
+        democrat_prob = 1 - unemployment_rate
+        republican_prob = unemployment_rate
+
+        if party == "DEMOCRAT":
+            probabilities["DEMOCRAT"].append(democrat_prob)
+        elif party == "REPUBLICAN":
+            probabilities["REPUBLICAN"].append(republican_prob)
+
+    return probabilities
+
+def aggregate_probabilities(probabilities):
+    """
+    Aggregate probabilities for all years for each party.
+
+    Args:
+        probabilities (dict): Yearly probabilities grouped by party.
+
+    Returns:
+        dict: Aggregated probabilities grouped by party.
+    """
+    aggregated = {"DEMOCRAT": [], "REPUBLICAN": []}
+
+    for party, yearly_probs in probabilities.items():
+        aggregated[party] = yearly_probs  # No further aggregation; use directly
+
+    return aggregated
+
+def visualize_beta_distributions(aggregated_probabilities, beta_distributions, output_dir):
+    """
+    Visualize beta distributions for aggregated probabilities.
+
+    Args:
+        aggregated_probabilities (dict): Aggregated probabilities grouped by party.
+        beta_distributions (dict): Fitted beta distributions by party.
+        output_dir (str): Directory to save the plots.
 
     Returns:
         None
     """
-    # Load feature data
-    feature_data = pd.read_csv(feature_data_path)
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
 
-    # Load categorized data
-    with open(categorized_data_path, 'r') as f:
-        categorized_data = json.load(f)
+    x = np.linspace(0, 1, 1000)
+    plt.figure()
 
-    # Process election results
-    year_to_party = process_election_results(election_results_path)
-
-    # Initialize results
-    party_beta_distributions = {"DEMOCRAT": {}, "REPUBLICAN": {}}
-
-    # Iterate through categories
-    for category, values in categorized_data['categorized_data'].items():
-        if not values:
-            print(f"Warning: No data points for category {category}. Skipping category.")
+    for party, params in beta_distributions.items():
+        if params is None:
             continue
 
-        category_years = feature_data['year'][:len(values)]  # Align years with values
+        alpha, beta_ = params["alpha"], params["beta"]
+        y = beta.pdf(x, alpha, beta_)
 
-        for year, value in zip(category_years, values):
-            if year not in year_to_party:
-                continue
+        # Plot the beta distribution for the party
+        plt.plot(x, y, label=f"{party}")
 
-            party = year_to_party[year]
+    plt.title("Beta Distributions by Party based on Unemployment Rates")
+    plt.xlabel("Probability")
+    plt.ylabel("Density")
+    plt.legend()
 
-            # Collect data for beta distribution by party and category
-            if category not in party_beta_distributions[party]:
-                party_beta_distributions[party][category] = []
+    # Save the plot
+    plot_path = Path(output_dir) / "beta_distributions_by_party.png"
+    plt.savefig(plot_path)
+    plt.close()
+    print(f"Saved beta distributions plot to {plot_path}")
 
-            party_beta_distributions[party][category].append(value)
+def calculate_and_visualize_distributions(feature_data_path, election_results_path, output_dir):
+    """
+    Calculate beta distributions and visualize them.
 
-    # Fit beta distributions for each category and party
-    final_distributions = {"DEMOCRAT": {}, "REPUBLICAN": {}}
-    for party, categories in party_beta_distributions.items():
-        for category, values in categories.items():
-            try:
-                final_distributions[party][category] = fit_beta_distribution(values)
-            except ValueError as e:
-                print(f"Warning: {e} for {party} in {category}. Skipping category.")
+    Args:
+        feature_data_path (str): Path to the feature data CSV.
+        election_results_path (str): Path to the election results CSV.
+        output_dir (str): Directory to save plots and results.
 
-    # Save results
-    with open(output_path, 'w') as f:
-        json.dump(final_distributions, f, indent=4)
+    Returns:
+        None
+    """
+    # Load data
+    feature_data = pd.read_csv(feature_data_path)
+    election_results = process_election_results(election_results_path)
 
-    print(f"Beta distributions saved to {output_path}")
+    # Calculate yearly probabilities
+    yearly_probabilities = calculate_yearly_probabilities(feature_data, election_results)
+
+    # Aggregate probabilities
+    aggregated_probabilities = aggregate_probabilities(yearly_probabilities)
+
+    # Fit beta distributions
+    beta_distributions = {}
+    for party, probs in aggregated_probabilities.items():
+        try:
+            beta_distributions[party] = fit_beta_distribution(probs)
+        except ValueError as e:
+            print(f"Warning: {e} for {party}. Skipping.")
+
+    # Visualize beta distributions
+    visualize_beta_distributions(aggregated_probabilities, beta_distributions, output_dir)
 
 if __name__ == "__main__":
     feature_data_path = "./data/preprocessed/unemployment_rate_with_year.csv"
     election_results_path = "./data/preprocessed/1976-2020-election-winners.csv"
-    categorized_data_path = "./data/categorized_data/unemployment_rate_with_year_unemployment-rate_categories.json"
-    output_path = "./data/beta-distribution/beta_distributions_by_party.json"
+    output_dir = "./data/beta-distribution/plots"
 
     try:
-        calculate_beta_distributions(
-            feature_data_path,
-            categorized_data_path,
-            election_results_path,
-            output_path
-        )
+        calculate_and_visualize_distributions(feature_data_path, election_results_path, output_dir)
     except Exception as e:
         print(f"Error: {e}")
