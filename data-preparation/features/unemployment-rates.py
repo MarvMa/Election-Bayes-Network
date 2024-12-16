@@ -56,6 +56,7 @@ def calculate_unemployment_rate_with_year(input_file, output_file):
     except Exception as e:
         print(f"An unexpected error occurred: {e}")
 
+#TODO: Needs fix. mean is not being calculated over 4 year periods due to modulo calculation 
 def calculate_mean_umenployment_rate_over_4_years(input_file: Path, output_file: Path):
     """
     Calculate unemployment rates and include the year column in the output, as well as 
