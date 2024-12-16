@@ -5,26 +5,25 @@ from pathlib import Path
 from scipy.stats import beta
 import matplotlib.pyplot as plt
 
-def fit_beta_distribution(probabilities):
+def fit_beta_distribution(alpha_probs, beta_probs):
     """
-    Fits a beta distribution to the given probabilities.
+    Fits a beta distribution to the given probabilities for alpha and beta.
 
     Args:
-        probabilities (list): List of probabilities (0 to 1).
+        alpha_probs (list): List of probabilities for alpha (e.g., Democrats).
+        beta_probs (list): List of probabilities for beta (e.g., Republicans).
 
     Returns:
         dict: Alpha and beta parameters of the fitted distribution.
     """
-    if len(probabilities) < 2:
-        raise ValueError("Not enough data points to fit a beta distribution.")
+    if len(alpha_probs) != len(beta_probs) or len(alpha_probs) < 2:
+        raise ValueError("Mismatch in probabilities length or not enough data points.")
 
-    # Fit beta distribution
-    try:
-        a, b, _, _ = beta.fit(probabilities, floc=0, fscale=1)
-        return {"alpha": a, "beta": b}
-    except Exception as e:
-        print(f"Error fitting beta distribution: {e}")
-        return None
+    # Aggregate probabilities by summing over all years
+    alpha_sum = sum(alpha_probs)
+    beta_sum = sum(beta_probs)
+
+    return {"alpha": alpha_sum, "beta": beta_sum}
 
 def process_election_results(election_results_path):
     """
@@ -48,55 +47,35 @@ def calculate_yearly_probabilities(unemployment_data, election_results):
         election_results (dict): Mapping of years to parties.
 
     Returns:
-        dict: Yearly probabilities grouped by party.
+        tuple: Lists of probabilities for alpha (Democrats) and beta (Republicans).
     """
-    probabilities = {"DEMOCRAT": [], "REPUBLICAN": []}
+    alpha_probs = []  # Probabilities for Democrats
+    beta_probs = []   # Probabilities for Republicans
 
     for index, row in unemployment_data.iterrows():
         year = row["year"]
         unemployment_rate = row["unemployment-rate"] / 100.0  # Normalize unemployment rate
-
         if year not in election_results:
             continue
 
-        party = election_results[year]
+        # Assign probabilities based on unemployment rate's effect on each party
+        if election_results[year] == "DEMOCRAT":
+            alpha_probs.append(1 - unemployment_rate)
+            beta_probs.append(unemployment_rate)
+        elif election_results[year] == "REPUBLICAN":
+            alpha_probs.append(unemployment_rate)
+            beta_probs.append(1 - unemployment_rate)
 
-        # Assume probabilities inversely proportional to unemployment rate as a simple model
-        democrat_prob = 1 - unemployment_rate
-        republican_prob = unemployment_rate
+    return alpha_probs, beta_probs
 
-        if party == "DEMOCRAT":
-            probabilities["DEMOCRAT"].append(democrat_prob)
-        elif party == "REPUBLICAN":
-            probabilities["REPUBLICAN"].append(republican_prob)
-
-    return probabilities
-
-def aggregate_probabilities(probabilities):
+def visualize_beta_distribution(alpha, beta_param, output_dir):
     """
-    Aggregate probabilities for all years for each party.
+    Visualize the beta distribution based on the aggregated probabilities.
 
     Args:
-        probabilities (dict): Yearly probabilities grouped by party.
-
-    Returns:
-        dict: Aggregated probabilities grouped by party.
-    """
-    aggregated = {"DEMOCRAT": [], "REPUBLICAN": []}
-
-    for party, yearly_probs in probabilities.items():
-        aggregated[party] = yearly_probs  # No further aggregation; use directly
-
-    return aggregated
-
-def visualize_beta_distributions(aggregated_probabilities, beta_distributions, output_dir):
-    """
-    Visualize beta distributions for aggregated probabilities.
-
-    Args:
-        aggregated_probabilities (dict): Aggregated probabilities grouped by party.
-        beta_distributions (dict): Fitted beta distributions by party.
-        output_dir (str): Directory to save the plots.
+        alpha (float): Alpha parameter of the beta distribution (Democrats).
+        beta_param (float): Beta parameter of the beta distribution (Republicans).
+        output_dir (str): Directory to save the plot.
 
     Returns:
         None
@@ -104,28 +83,20 @@ def visualize_beta_distributions(aggregated_probabilities, beta_distributions, o
     Path(output_dir).mkdir(parents=True, exist_ok=True)
 
     x = np.linspace(0, 1, 1000)
+    y = beta.pdf(x, alpha, beta_param)
+
     plt.figure()
-
-    for party, params in beta_distributions.items():
-        if params is None:
-            continue
-
-        alpha, beta_ = params["alpha"], params["beta"]
-        y = beta.pdf(x, alpha, beta_)
-
-        # Plot the beta distribution for the party
-        plt.plot(x, y, label=f"{party}")
-
-    plt.title("Beta Distributions by Party based on Unemployment Rates")
+    plt.plot(x, y, label=f"Beta Distribution (\u03B1={alpha:.2f}, \u03B2={beta_param:.2f})")
+    plt.title("Beta Distribution Based on Unemployment Rates")
     plt.xlabel("Probability")
     plt.ylabel("Density")
     plt.legend()
 
     # Save the plot
-    plot_path = Path(output_dir) / "beta_distributions_by_party.png"
+    plot_path = Path(output_dir) / "beta_distribution.png"
     plt.savefig(plot_path)
     plt.close()
-    print(f"Saved beta distributions plot to {plot_path}")
+    print(f"Saved beta distribution plot to {plot_path}")
 
 def calculate_and_visualize_distributions(feature_data_path, election_results_path, output_dir):
     """
@@ -144,21 +115,13 @@ def calculate_and_visualize_distributions(feature_data_path, election_results_pa
     election_results = process_election_results(election_results_path)
 
     # Calculate yearly probabilities
-    yearly_probabilities = calculate_yearly_probabilities(feature_data, election_results)
+    alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data, election_results)
 
-    # Aggregate probabilities
-    aggregated_probabilities = aggregate_probabilities(yearly_probabilities)
+    # Fit beta distribution
+    beta_params = fit_beta_distribution(alpha_probs, beta_probs)
 
-    # Fit beta distributions
-    beta_distributions = {}
-    for party, probs in aggregated_probabilities.items():
-        try:
-            beta_distributions[party] = fit_beta_distribution(probs)
-        except ValueError as e:
-            print(f"Warning: {e} for {party}. Skipping.")
-
-    # Visualize beta distributions
-    visualize_beta_distributions(aggregated_probabilities, beta_distributions, output_dir)
+    # Visualize beta distribution
+    visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir)
 
 if __name__ == "__main__":
     feature_data_path = "./data/preprocessed/unemployment_rate_with_year.csv"
