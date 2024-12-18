@@ -90,18 +90,3 @@ def process_and_categorize_csv(file_path, column_name, num_categories, output_di
         json.dump(results, f, indent=4)
 
     print(f"Results saved in '{output_file}'.")
-
-if __name__ == "__main__":
-    # Path to the previously saved unemployment rate file
-    input_file = Path("./data/preprocessed/unemployment_rate_with_year.csv")
-    column_name = "unemployment-rate"  # Column name
-    num_categories = 3  # Number of categories
-
-    # Output directory for categorized data
-    output_dir = Path("./data/categorized_data")
-
-    # Process and categorize the CSV file
-    try:
-        process_and_categorize_csv(input_file, column_name, num_categories, output_dir)
-    except Exception as e:
-        print(f"Error: {e}")

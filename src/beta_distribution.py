@@ -4,6 +4,7 @@ from pathlib import Path
 from scipy.stats import beta
 import matplotlib.pyplot as plt
 
+
 def fit_beta_distribution(alpha_probs, beta_probs):
     """
     Fits a beta distribution to the given probabilities for alpha and beta.
@@ -24,6 +25,7 @@ def fit_beta_distribution(alpha_probs, beta_probs):
 
     return {"alpha": alpha_sum, "beta": beta_sum}
 
+
 def process_election_results(election_results_path):
     """
     Processes election results to map years to winning parties.
@@ -37,23 +39,25 @@ def process_election_results(election_results_path):
     df = pd.read_csv(election_results_path)
     return dict(zip(df['year'], df['party_simplified']))
 
-def calculate_yearly_probabilities(unemployment_data, election_results):
+
+def calculate_yearly_probabilities(feature_data, election_results, column_to_categorize):
     """
     Calculate probabilities of election outcomes based on unemployment data.
 
     Args:
-        unemployment_data (pd.DataFrame): DataFrame containing unemployment rates by year.
+        feature_data (pd.DataFrame): DataFrame containing feature_data rates by year.
         election_results (dict): Mapping of years to parties.
+        column_to_categorize: Column name to categorize.
 
     Returns:
         tuple: Lists of probabilities for alpha (Democrats) and beta (Republicans).
     """
     alpha_probs = []  # Probabilities for Democrats
-    beta_probs = []   # Probabilities for Republicans
+    beta_probs = []  # Probabilities for Republicans
 
-    for index, row in unemployment_data.iterrows():
+    for index, row in feature_data.iterrows():
         year = row["year"]
-        unemployment_rate = row["unemployment-rate"] / 100.0  # Normalize unemployment rate
+        unemployment_rate = row[column_to_categorize] / 100.0  # Normalize unemployment rate
         if year not in election_results:
             continue
 
@@ -67,7 +71,8 @@ def calculate_yearly_probabilities(unemployment_data, election_results):
 
     return alpha_probs, beta_probs
 
-def visualize_beta_distribution(alpha, beta_param, output_dir):
+
+def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name):
     """
     Visualize the beta distribution based on the aggregated probabilities.
 
@@ -92,12 +97,13 @@ def visualize_beta_distribution(alpha, beta_param, output_dir):
     plt.legend()
 
     # Save the plot
-    plot_path = Path(output_dir) / "beta_distribution.png"
+    plot_path = Path(output_dir) / f"beta_distribution_{feature_data_name}.png"
     plt.savefig(plot_path)
     plt.close()
     print(f"Saved beta distribution plot to {plot_path}")
 
-def calculate_and_visualize_distributions(feature_data_path, election_results_path, output_dir):
+
+def calculate_and_visualize_distributions(feature_data_path, election_results_path, output_dir, column_to_categorize):
     """
     Calculate beta distributions and visualize them.
 
@@ -111,23 +117,14 @@ def calculate_and_visualize_distributions(feature_data_path, election_results_pa
     """
     # Load data
     feature_data = pd.read_csv(feature_data_path)
+    feature_data_name = Path(feature_data_path).stem
     election_results = process_election_results(election_results_path)
 
     # Calculate yearly probabilities
-    alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data, election_results)
+    alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data, election_results, column_to_categorize)
 
     # Fit beta distribution
     beta_params = fit_beta_distribution(alpha_probs, beta_probs)
 
     # Visualize beta distribution
-    visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir)
-
-if __name__ == "__main__":
-    feature_data_path = "./data/preprocessed/unemployment_rate_with_year.csv"
-    election_results_path = "./data/preprocessed/1976-2020-election-winners.csv"
-    output_dir = "./data/beta-distribution/plots"
-
-    try:
-        calculate_and_visualize_distributions(feature_data_path, election_results_path, output_dir)
-    except Exception as e:
-        print(f"Error: {e}")
+    visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)

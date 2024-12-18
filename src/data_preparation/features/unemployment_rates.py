@@ -59,7 +59,7 @@ def calculate_unemployment_rate_with_year(input_file, output_file):
     except Exception as e:
         print(f"An unexpected error occurred: {e}")
 
-def calculate_mean_umenployment_rate_over_4_years(input_file, output_file):
+def calculate_mean_unemployment_rate_over_4_years(input_file, output_file):
     """
     Calculates the average unemployment rate for each 4-year group, where for election years
     (e.g., 1952, 1956), the average of the years from 1949-1952 or 1953-1956 is used.
@@ -106,7 +106,7 @@ def calculate_mean_umenployment_rate_over_4_years(input_file, output_file):
         # Create a new DataFrame with 'year' and 'unemployment-rate'
         df_result = pd.DataFrame({
             'year': df_election_years['Year'],
-            'mean-unemployment-rate-over-4-years': df_election_years["Average_per_4_years"]
+            'unemployment-rate': df_election_years["Average_per_4_years"]
         })
 
         # Save the result to the output CSV file
