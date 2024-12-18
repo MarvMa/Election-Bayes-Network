@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import json
 from pathlib import Path
 from scipy.stats import beta
 import matplotlib.pyplot as plt
