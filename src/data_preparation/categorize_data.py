@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 
+
 def categorize_data(data, thresholds):
     """
     Categorizes data based on user-defined thresholds.
@@ -26,6 +27,7 @@ def categorize_data(data, thresholds):
 
     return categorized_data
 
+
 def determine_thresholds(data, num_categories):
     """
     Determines thresholds for categorization based on the number of categories.
@@ -46,9 +48,10 @@ def determine_thresholds(data, num_categories):
     }
     return thresholds
 
+
 def process_and_categorize_csv(file_path, column_name, num_categories, output_dir):
     """
-    Processes a CSV file to categorize data and saves the results.
+    Processes a CSV file to categorize data with their corresponding years and saves the results.
 
     Args:
         file_path (str): Path to the CSV file.
@@ -59,27 +62,41 @@ def process_and_categorize_csv(file_path, column_name, num_categories, output_di
     Returns:
         None: The results are saved to a file.
     """
+    # Define the year column explicitly
+    year_column = "year"
+
     # Load the CSV file
     df = pd.read_csv(file_path)
 
-    # Select the column
-    if column_name not in df.columns:
-        raise ValueError(f"Column '{column_name}' not found in the CSV file.")
+    # Check if the columns exist
+    if column_name not in df.columns or year_column not in df.columns:
+        raise ValueError(f"Columns '{column_name}' or '{year_column}' not found in the CSV file.")
 
-    data = df[column_name].dropna().values
+    # Extract and clean data
+    data = df[[column_name, year_column]].dropna()
+    values = data[column_name].values
+    years = data[year_column].values
 
     # Determine thresholds
-    thresholds = determine_thresholds(data, num_categories)
+    thresholds = determine_thresholds(values, num_categories)
+
+    # Prepare input for categorization
+    categorized_input = [{"value": value, "year": int(year)} for value, year in zip(values, years)]
 
     # Categorize data
-    categorized_data = categorize_data(data, thresholds)
+    categorized_data = {category: [] for category in thresholds.keys()}
+    for item in categorized_input:
+        for category, (lower, upper) in thresholds.items():
+            if (lower is None or item["value"] >= lower) and (upper is None or item["value"] < upper):
+                categorized_data[category].append(item)
+                break
 
     # Ensure output directory exists
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Generate output file path
     base_name = Path(file_path).stem
-    output_file = output_dir / f"{base_name}_{column_name}_categories.json"
+    output_file = output_dir / f"{base_name}_{column_name}_categories_with_year.json"
 
     # Save results
     results = {
@@ -90,3 +107,5 @@ def process_and_categorize_csv(file_path, column_name, num_categories, output_di
         json.dump(results, f, indent=4)
 
     print(f"Results saved in '{output_file}'.")
+
+    return "." / output_file

@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pandas as pd
 from pathlib import Path
@@ -91,7 +93,7 @@ def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name
 
     plt.figure()
     plt.plot(x, y, label=f"Beta Distribution (\u03B1={alpha:.2f}, \u03B2={beta_param:.2f})")
-    plt.title("Beta Distribution Based on Unemployment Rates")
+    plt.title(f"Beta Distribution Based on {feature_data_name}")
     plt.xlabel("Probability")
     plt.ylabel("Density")
     plt.legend()
@@ -102,12 +104,14 @@ def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name
     plt.close()
     print(f"Saved beta distribution plot to {plot_path}")
 
-
-def calculate_and_visualize_distributions(feature_data_path, election_results_path, output_dir, column_to_categorize):
+def calculate_and_visualize_distributions(feature_data_path, categorized_data_path, election_results_path, output_dir,
+                                          column_to_categorize):
     """
     Calculate beta distributions and visualize them.
 
     Args:
+        categorized_data_path:
+        column_to_categorize:
         feature_data_path (str): Path to the feature data CSV.
         election_results_path (str): Path to the election results CSV.
         output_dir (str): Directory to save plots and results.
@@ -117,6 +121,7 @@ def calculate_and_visualize_distributions(feature_data_path, election_results_pa
     """
     # Load data
     feature_data = pd.read_csv(feature_data_path)
+    categorized_data = pd.read_json(categorized_data_path)
     feature_data_name = Path(feature_data_path).stem
     election_results = process_election_results(election_results_path)
 
@@ -126,5 +131,11 @@ def calculate_and_visualize_distributions(feature_data_path, election_results_pa
     # Fit beta distribution
     beta_params = fit_beta_distribution(alpha_probs, beta_probs)
 
-    # Visualize beta distribution
+    # Visualize beta distribution for the entire dataset
     visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
+    # Visualize beta distribution for each category
+    # generate_beta_distribution_plots(
+    #     categorized_data['categorized_data'],
+    #     categorized_data['thresholds'],
+    #     output_dir
+    # )
