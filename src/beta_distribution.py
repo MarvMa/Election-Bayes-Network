@@ -144,6 +144,7 @@ def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name
     plt.close()
     print(f"Saved beta distribution plot to {plot_path}")
 
+
 def calculate_and_visualize_distributions(feature_data_path, categorized_data_path, election_results_path, output_dir,
                                           column_to_categorize):
     """
@@ -187,8 +188,8 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
 
         print(f"Category: {category_name} - Alpha: {alpha_probs}, Beta: {beta_probs}")
 
-        feature_data_name = f"{feature_data_name}_{category_name}"
+        feature_data_name_with_category = f"{feature_data_name}_{category_name}"
 
         beta_params = fit_beta_distribution(alpha_probs, beta_probs)
-        visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
+        visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name_with_category)
 
