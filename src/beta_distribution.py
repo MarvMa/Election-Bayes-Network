@@ -56,23 +56,63 @@ def calculate_yearly_probabilities(feature_data, election_results, column_to_cat
     """
     alpha_probs = []  # Probabilities for Democrats
     beta_probs = []  # Probabilities for Republicans
-
     for index, row in feature_data.iterrows():
         year = row["year"]
-        unemployment_rate = row[column_to_categorize] / 100.0  # Normalize unemployment rate
+        normalized_feature_data = row[column_to_categorize] / 100.0  # Normalize unemployment rate
         if year not in election_results:
             continue
 
         # Assign probabilities based on unemployment rate's effect on each party
         if election_results[year] == "DEMOCRAT":
-            alpha_probs.append(1 - unemployment_rate)
-            beta_probs.append(unemployment_rate)
+            alpha_probs.append(1 - normalized_feature_data)
+            beta_probs.append(normalized_feature_data)
         elif election_results[year] == "REPUBLICAN":
-            alpha_probs.append(unemployment_rate)
-            beta_probs.append(1 - unemployment_rate)
+            alpha_probs.append(normalized_feature_data)
+            beta_probs.append(1 - normalized_feature_data)
 
     return alpha_probs, beta_probs
 
+
+def calculate_yearly_probabilities_using_categories(feature_data, election_results, column_to_categorize):
+    """
+    Calculate probabilities of election outcomes based on categorized data.
+
+    Args:
+        feature_data (pd.DataFrame): DataFrame containing categorized feature_data rates by year.
+        election_results (dict): Mapping of years to parties.
+        column_to_categorize: Column name to categorize.
+
+    Returns:
+        tuple: Lists of probabilities for alpha (Democrats) and beta (Republicans).
+    """
+
+    category_probs = {}
+
+    for category_name, categorized_values in feature_data["categorized_data"].items():
+        alpha_probs = []  # Probabilities for Democrats
+        beta_probs = []  # Probabilities for Republicans
+
+        for entry in categorized_values:
+            year = entry["year"]
+            value = entry["value"] / 100.0 # Normalize the value
+
+            if year not in election_results:
+                print(f"Year {year} not found in election results.")
+                continue
+
+            if election_results[year] == "DEMOCRAT":
+                alpha_probs.append(value)
+                beta_probs.append(1 - value)
+            elif election_results[year] == "REPUBLICAN":
+                alpha_probs.append(1 - value)
+                beta_probs.append(value)
+
+            category_probs[category_name] = {
+                "alpha": alpha_probs,
+                "beta": beta_probs
+            }
+
+    return category_probs
 
 def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name):
     """
@@ -128,14 +168,27 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
     # Calculate yearly probabilities
     alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data, election_results, column_to_categorize)
 
+
+    print(f"ALL Alpha: {alpha_probs}, Beta: {beta_probs}")
+
     # Fit beta distribution
     beta_params = fit_beta_distribution(alpha_probs, beta_probs)
 
     # Visualize beta distribution for the entire dataset
     visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
-    # Visualize beta distribution for each category
-    # generate_beta_distribution_plots(
-    #     categorized_data['categorized_data'],
-    #     categorized_data['thresholds'],
-    #     output_dir
-    # )
+
+    # Calculate yearly probabilities using categorized data
+    category_probs = calculate_yearly_probabilities_using_categories(categorized_data, election_results, column_to_categorize)
+
+    # visualize beta distribution for each category
+    for category_name, probs in category_probs.items():
+        alpha_probs = probs["alpha"]
+        beta_probs = probs["beta"]
+
+        print(f"Category: {category_name} - Alpha: {alpha_probs}, Beta: {beta_probs}")
+
+        feature_data_name = f"{feature_data_name}_{category_name}"
+
+        beta_params = fit_beta_distribution(alpha_probs, beta_probs)
+        visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
+
