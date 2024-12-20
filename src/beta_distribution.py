@@ -54,8 +54,8 @@ def calculate_yearly_probabilities(feature_data, election_results, column_to_cat
     Returns:
         tuple: Lists of probabilities for alpha (Democrats) and beta (Republicans).
     """
-    alpha_probs = []  # Probabilities for Democrats
-    beta_probs = []  # Probabilities for Republicans
+    alpha_probs = [1]  # Probabilities for Democrats
+    beta_probs = [1]  # Probabilities for Republicans
     for index, row in feature_data.iterrows():
         year = row["year"]
         normalized_feature_data = row[column_to_categorize] / 100.0  # Normalize unemployment rate
@@ -64,11 +64,11 @@ def calculate_yearly_probabilities(feature_data, election_results, column_to_cat
 
         # Assign probabilities based on unemployment rate's effect on each party
         if election_results[year] == "DEMOCRAT":
-            alpha_probs.append(1 - normalized_feature_data)
-            beta_probs.append(normalized_feature_data)
+            alpha_probs.append(1)
+            beta_probs.append(0)
         elif election_results[year] == "REPUBLICAN":
-            alpha_probs.append(normalized_feature_data)
-            beta_probs.append(1 - normalized_feature_data)
+            alpha_probs.append(0)
+            beta_probs.append(1)
 
     return alpha_probs, beta_probs
 
@@ -89,23 +89,23 @@ def calculate_yearly_probabilities_using_categories(feature_data, election_resul
     category_probs = {}
 
     for category_name, categorized_values in feature_data["categorized_data"].items():
-        alpha_probs = []  # Probabilities for Democrats
-        beta_probs = []  # Probabilities for Republicans
+        alpha_probs = [1]  # Probabilities for Democrats
+        beta_probs = [1]  # Probabilities for Republicans
 
         for entry in categorized_values:
             year = entry["year"]
-            value = entry["value"] / 100.0 # Normalize the value
+            value = entry["value"] / 100.0  # Normalize the value
 
             if year not in election_results:
                 print(f"Year {year} not found in election results.")
                 continue
 
             if election_results[year] == "DEMOCRAT":
-                alpha_probs.append(value)
-                beta_probs.append(1 - value)
+                alpha_probs.append(1)
+                beta_probs.append(0)
             elif election_results[year] == "REPUBLICAN":
-                alpha_probs.append(1 - value)
-                beta_probs.append(value)
+                alpha_probs.append(0)
+                beta_probs.append(1)
 
             category_probs[category_name] = {
                 "alpha": alpha_probs,
@@ -113,6 +113,7 @@ def calculate_yearly_probabilities_using_categories(feature_data, election_resul
             }
 
     return category_probs
+
 
 def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name):
     """
@@ -129,11 +130,13 @@ def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name
     Path(output_dir).mkdir(parents=True, exist_ok=True)
 
     x = np.linspace(0, 1, 1000)
-    y = beta.pdf(x, alpha, beta_param)
+    y = beta.pdf(x, beta_param, alpha)
 
     plt.figure()
-    plt.plot(x, y, label=f"Beta Distribution (\u03B1={alpha:.2f}, \u03B2={beta_param:.2f})")
-    plt.title(f"Beta Distribution Based on {feature_data_name}")
+    plt.plot(x, y, label=f"\u03B1={alpha:.2f}, \u03B2={beta_param:.2f})")
+    plt.axvspan(x.min(), 0.5, facecolor='lightblue', alpha=0.5, label='DEMOCRATS')
+    plt.axvspan(0.5, x.max(), facecolor='#FFAAAA', alpha=0.5, label='REPUBLICANS')
+    plt.title(f"Beta Distribution {feature_data_name}")
     plt.xlabel("Probability")
     plt.ylabel("Density")
     plt.legend()
@@ -143,6 +146,32 @@ def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name
     plt.savefig(plot_path)
     plt.close()
     print(f"Saved beta distribution plot to {plot_path}")
+
+
+def get_threshold_range(categorized_data, category):
+    """
+    Gibt den Bereich für die angegebene Kategorie als String zurück.
+
+    Parameter:
+        categorized_data (pd.DataFrame): Pandas DataFrame mit Thresholds und Kategorien.
+        category (str): Die Kategorie, für die der Bereich ausgegeben werden soll.
+
+    Rückgabe:
+        str: Bereich als String, z.B. "null < 5.0" oder "5.0 <= 6.0".
+    """
+    thresholds = categorized_data.get("thresholds", {})
+    if category in thresholds:
+        lower, upper = thresholds[category]
+        if lower is None:
+            # return f"0.0<{upper}"
+            return f"low"
+        elif upper is None:
+            # return f"{lower}<=X"
+            return f"medium"
+        else:
+            # return f"{lower}<={upper}"
+            return f"high"
+    return "Kategorie nicht gefunden"
 
 
 def calculate_and_visualize_distributions(feature_data_path, categorized_data_path, election_results_path, output_dir,
@@ -169,7 +198,6 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
     # Calculate yearly probabilities
     alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data, election_results, column_to_categorize)
 
-
     print(f"ALL Alpha: {alpha_probs}, Beta: {beta_probs}")
 
     # Fit beta distribution
@@ -179,17 +207,19 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
     visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
 
     # Calculate yearly probabilities using categorized data
-    category_probs = calculate_yearly_probabilities_using_categories(categorized_data, election_results, column_to_categorize)
+    category_probs = calculate_yearly_probabilities_using_categories(categorized_data, election_results,
+                                                                     column_to_categorize)
 
     # visualize beta distribution for each category
     for category_name, probs in category_probs.items():
         alpha_probs = probs["alpha"]
         beta_probs = probs["beta"]
 
+        treshold_range = get_threshold_range(categorized_data, category_name)
         print(f"Category: {category_name} - Alpha: {alpha_probs}, Beta: {beta_probs}")
 
-        feature_data_name_with_category = f"{feature_data_name}_{category_name}"
+        feature_data_name_with_category = f"{column_to_categorize}-{treshold_range}"
 
         beta_params = fit_beta_distribution(alpha_probs, beta_probs)
-        visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name_with_category)
-
+        visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir,
+                                    feature_data_name_with_category)
