@@ -60,7 +60,8 @@ def process_and_categorize_csv(file_path, column_name, num_categories, output_di
         output_dir (Path): Directory where categorized data will be saved.
 
     Returns:
-        None: The results are saved to a file.
+        str: Path to the saved JSON file.
+
     """
     # Define the year column explicitly
     year_column = "year"

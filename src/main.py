@@ -10,6 +10,11 @@ ELECTION_RESULTS_FILE = Path("./data/preprocessed/1900-2024-historical-president
 
 
 def main():
+    # generate_unemployment_rate()
+    generate_gdp_rate()
+
+
+def generate_unemployment_rate():
     # Step 1: Process unemployment rates
     processed_unemployment_with_year, processed_unemployment_mean_4_years = process_unemployment_rates()
 
@@ -17,7 +22,8 @@ def main():
     column_to_categorize = "unemployment-rate"
     column_to_categorize_election_year = "unemployment-rate-election-year"
     num_categories = 3
-    categorized_unemployment_with_year_path = categorize_data(processed_unemployment_with_year, column_to_categorize_election_year,
+    categorized_unemployment_with_year_path = categorize_data(processed_unemployment_with_year,
+                                                              column_to_categorize_election_year,
                                                               num_categories, CATEGORIZED_OUTPUT_DIR)
     categorized_unemployment_mean_4_years_path = categorize_data(processed_unemployment_mean_4_years,
                                                                  column_to_categorize, num_categories,
@@ -29,6 +35,29 @@ def main():
                                                BETA_DIST_OUTPUT_DIR, column_to_categorize_election_year)
     calculate_and_visualize_beta_distributions(processed_unemployment_mean_4_years,
                                                categorized_unemployment_mean_4_years_path, ELECTION_RESULTS_FILE,
+                                               BETA_DIST_OUTPUT_DIR, column_to_categorize)
+def generate_gdp_rate():
+
+    processed_gdp_path_election_year = "./data/preprocessed/gdp_election_year.csv"
+    processed_gdp_path = "./data/preprocessed/gdp_election_mean_over_4_years.csv"
+
+    # Step 2: Categorize data
+    column_to_categorize = "gdp"
+    column_to_categorize_election_year = "gdp-election-year"
+    num_categories = 3
+    # categorized_gdp_with_year_path = categorize_data(processed_gdp_path_election_year,
+    #                                                           column_to_categorize_election_year,
+    #                                                           num_categories, CATEGORIZED_OUTPUT_DIR)
+    categorized_gdp_mean_4_years_path = categorize_data(processed_gdp_path,
+                                                                 column_to_categorize, num_categories,
+                                                                 CATEGORIZED_OUTPUT_DIR)
+
+    # # Step 3: Calculate and visualize beta distributions
+    # calculate_and_visualize_beta_distributions(processed_gdp_path_election_year,
+    #                                            categorized_gdp_with_year_path, ELECTION_RESULTS_FILE,
+    #                                            BETA_DIST_OUTPUT_DIR, column_to_categorize_election_year)
+    calculate_and_visualize_beta_distributions(processed_gdp_path,
+                                               categorized_gdp_mean_4_years_path, ELECTION_RESULTS_FILE,
                                                BETA_DIST_OUTPUT_DIR, column_to_categorize)
 
 
