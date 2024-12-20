@@ -41,7 +41,7 @@ def calculate_unemployment_rate_with_year(input_file, output_file):
         # Create a new DataFrame with 'year' and 'unemployment-rate'
         df_unemployment_rate = pd.DataFrame({
             'year': df_unemployment_rates_downsampled['Year'],
-            'unemployment-rate': df_unemployment_rates_downsampled["Annual"]
+            'unemployment-rate-election-year': df_unemployment_rates_downsampled["Annual"]
         })
 
         # Ensure output directory exists

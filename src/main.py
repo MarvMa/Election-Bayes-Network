@@ -15,8 +15,9 @@ def main():
 
     # Step 2: Categorize data
     column_to_categorize = "unemployment-rate"
+    column_to_categorize_election_year = "unemployment-rate-election-year"
     num_categories = 3
-    categorized_unemployment_with_year_path = categorize_data(processed_unemployment_with_year, column_to_categorize,
+    categorized_unemployment_with_year_path = categorize_data(processed_unemployment_with_year, column_to_categorize_election_year,
                                                               num_categories, CATEGORIZED_OUTPUT_DIR)
     categorized_unemployment_mean_4_years_path = categorize_data(processed_unemployment_mean_4_years,
                                                                  column_to_categorize, num_categories,
@@ -25,7 +26,7 @@ def main():
     # Step 3: Calculate and visualize beta distributions
     calculate_and_visualize_beta_distributions(processed_unemployment_with_year,
                                                categorized_unemployment_with_year_path, ELECTION_RESULTS_FILE,
-                                               BETA_DIST_OUTPUT_DIR, column_to_categorize)
+                                               BETA_DIST_OUTPUT_DIR, column_to_categorize_election_year)
     calculate_and_visualize_beta_distributions(processed_unemployment_mean_4_years,
                                                categorized_unemployment_mean_4_years_path, ELECTION_RESULTS_FILE,
                                                BETA_DIST_OUTPUT_DIR, column_to_categorize)

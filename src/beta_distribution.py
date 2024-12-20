@@ -58,7 +58,6 @@ def calculate_yearly_probabilities(feature_data, election_results, column_to_cat
     beta_probs = [1]  # Probabilities for Republicans
     for index, row in feature_data.iterrows():
         year = row["year"]
-        normalized_feature_data = row[column_to_categorize] / 100.0  # Normalize unemployment rate
         if year not in election_results:
             continue
 
@@ -94,7 +93,6 @@ def calculate_yearly_probabilities_using_categories(feature_data, election_resul
 
         for entry in categorized_values:
             year = entry["year"]
-            value = entry["value"] / 100.0  # Normalize the value
 
             if year not in election_results:
                 print(f"Year {year} not found in election results.")
@@ -198,8 +196,6 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
     # Calculate yearly probabilities
     alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data, election_results, column_to_categorize)
 
-    print(f"ALL Alpha: {alpha_probs}, Beta: {beta_probs}")
-
     # Fit beta distribution
     beta_params = fit_beta_distribution(alpha_probs, beta_probs)
 
@@ -216,7 +212,6 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
         beta_probs = probs["beta"]
 
         treshold_range = get_threshold_range(categorized_data, category_name)
-        print(f"Category: {category_name} - Alpha: {alpha_probs}, Beta: {beta_probs}")
 
         feature_data_name_with_category = f"{column_to_categorize}-{treshold_range}"
 
