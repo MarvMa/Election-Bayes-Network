@@ -39,7 +39,7 @@ def process_election_results(election_results_path):
         dict: Mapping of years to winning party.
     """
     df = pd.read_csv(election_results_path)
-    return dict(zip(df['year'], df['party_simplified']))
+    return dict(zip(df["year"], df["party_simplified"]))
 
 
 def calculate_yearly_probabilities(feature_data, election_results, column_to_categorize):
@@ -61,7 +61,7 @@ def calculate_yearly_probabilities(feature_data, election_results, column_to_cat
         if year not in election_results:
             continue
 
-        # Assign probabilities based on unemployment rate's effect on each party
+        # Assign probabilities based on unemployment rate"s effect on each party
         if election_results[year] == "DEMOCRAT":
             alpha_probs.append(1)
             beta_probs.append(0)
@@ -128,12 +128,12 @@ def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name
     Path(output_dir).mkdir(parents=True, exist_ok=True)
 
     x = np.linspace(0, 1, 1000)
-    y = beta.pdf(x, beta_param, alpha)
+    y = beta.pdf(x, alpha, beta_param)
 
     plt.figure()
     plt.plot(x, y, label=f"\u03B1={alpha:.2f}, \u03B2={beta_param:.2f})")
-    plt.axvspan(x.min(), 0.5, facecolor='lightblue', alpha=0.5, label='DEMOCRATS')
-    plt.axvspan(0.5, x.max(), facecolor='#FFAAAA', alpha=0.5, label='REPUBLICANS')
+    # plt.axvspan(x.min(), 0.5, facecolor="lightblue", alpha=0.5, label="DEMOCRATS")
+    # plt.axvspan(0.5, x.max(), facecolor="#FFAAAA", alpha=0.5, label="REPUBLICANS")
     plt.title(f"Beta Distribution {feature_data_name}")
     plt.xlabel("Probability")
     plt.ylabel("Density")
@@ -144,6 +144,47 @@ def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name
     plt.savefig(plot_path)
     plt.close()
     print(f"Saved beta distribution plot to {plot_path}")
+
+
+
+def create_beta_dist_plots(alpha_d, beta_d, alpha_r, beta_r, output_dir, feature_data_name):
+  """
+    Visualize the beta distribution based on the aggregated probabilities.
+
+    Args:
+        alpha_d (float): Alpha parameters of the beta distribution for democrats.
+        beta_d (float): Beta parameters of the beta distribution for democrats.
+        alpha_r (float): Alpha parameters of the beta distribution for republicans.
+        beta_r (float): Beta parameters of the beta distribution for republicans.
+        output_dir (str): Directory to save the plot.
+
+    Returns:
+        None
+  """
+  x = np.linspace(0, 1, 1000)
+
+  y_d = beta.pdf(x, alpha_d, beta_d)
+  y_r = beta.pdf(x, alpha_r, beta_r)
+
+  plt.figure(figsize=(10, 6))
+
+  plt.plot(x, y_d, color="blue", lw=2, label=f"Democrats: \u03B1={alpha_d:.2f}, \u03B2={beta_d:.2f})")
+  plt.fill_between(x, y_d, color="blue", alpha=0.2)
+
+  plt.plot(x, y_r, color="red", lw=2, label=f"Republicans: \u03B1={alpha_r:.2f}, \u03B2={beta_r:.2f})")
+  plt.fill_between(x, y_r, color="red", alpha=0.2)
+
+  plt.title(f"Beta distribution for {feature_data_name}")
+  plt.xlabel("Probability", fontsize=12)
+  plt.ylabel("Density", fontsize=12)
+
+  plt.legend(fontsize=12)
+  plt.grid(alpha=0.4)
+
+  plot_path = Path(output_dir) / f"beta_distribution_{feature_data_name}.png"
+  plt.savefig(plot_path)
+  plt.close()
+  print(f"Saved beta distribution plot to {plot_path}")
 
 
 def get_threshold_range(categorized_data, category):
@@ -197,10 +238,16 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
     alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data, election_results, column_to_categorize)
 
     # Fit beta distribution
-    beta_params = fit_beta_distribution(alpha_probs, beta_probs)
+    # beta_params = fit_beta_distribution(alpha_probs, beta_probs)
+    beta_demo = fit_beta_distribution(alpha_probs, beta_probs)
+    beta_rep = fit_beta_distribution(alpha_probs, beta_probs)
 
     # Visualize beta distribution for the entire dataset
-    visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
+    # visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
+
+    create_beta_dist_plots(beta_demo["alpha"], beta_demo["beta"], 
+                           beta_rep["beta"], beta_rep["alpha"],
+                           output_dir, feature_data_name)
 
     # Calculate yearly probabilities using categorized data
     category_probs = calculate_yearly_probabilities_using_categories(categorized_data, election_results,
@@ -215,6 +262,13 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
 
         feature_data_name_with_category = f"{column_to_categorize}-{treshold_range}"
 
-        beta_params = fit_beta_distribution(alpha_probs, beta_probs)
-        visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir,
-                                    feature_data_name_with_category)
+        # beta_params = fit_beta_distribution(alpha_probs, beta_probs)
+        # visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir,
+        #                             feature_data_name_with_category)
+        beta_demo = fit_beta_distribution(alpha_probs, beta_probs)
+        beta_rep = fit_beta_distribution(alpha_probs, beta_probs)
+        create_beta_dist_plots(beta_demo["alpha"], beta_demo["beta"], 
+                        beta_rep["beta"], beta_rep["alpha"],
+                        output_dir, feature_data_name_with_category)
+
+
