@@ -1,6 +1,9 @@
 import json
 from pathlib import Path
 
+import numpy as np
+from matplotlib import pyplot as plt
+from scipy.stats import beta
 def apply_average_model_and_visualize(file_path_1, category_1, file_path_2, category_2, output_dir):
     """
     Apply the average model to combine two data points and visualize the result.
