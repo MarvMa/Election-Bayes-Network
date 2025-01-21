@@ -63,22 +63,14 @@ def  calculate_yearly_probabilities(feature_data, election_results, column_to_ca
     print("DEBUGGG: ", feature_data.head(3))
 
     for index, row in feature_data.iterrows():
-        # year = row["year"]
-        # if year not in election_results:
-        #     continue
-        
         print("debuuug", row["party_simplified"])
 
         # Assign probabilities based on unemployment rate"s effect on each party
         if row["party_simplified"] == "DEMOCRAT":
-            # alpha_probs.append(1)
-            # beta_probs.append(0)
             alpha_probs.append(row["electoralvotes"] / electorial_votes_total)
             beta_probs.append((electorial_votes_total - row["electoralvotes"]) / electorial_votes_total)
 
         elif row["party_simplified"] == "REPUBLICAN":
-            # alpha_probs.append(0)
-            # beta_probs.append(1)
             alpha_probs.append((electorial_votes_total - row["electoralvotes"]) / electorial_votes_total)
             beta_probs.append(row["electoralvotes"] / electorial_votes_total)
 
@@ -114,13 +106,9 @@ def calculate_yearly_probabilities_using_categories(feature_data, election_resul
             year = entry["year"]
 
             if election_results[year] == "DEMOCRAT":
-                # alpha_probs.append(1)
-                # beta_probs.append(0)
                 alpha_probs.append(election_results["electoralvotes"] / electorial_votes_total)
                 beta_probs.append((electorial_votes_total - election_results["electoralvotes"]) / electorial_votes_total)
             elif election_results[year] == "REPUBLICAN":
-                # alpha_probs.append(0)
-                # beta_probs.append(1)
                 alpha_probs.append((electorial_votes_total - election_results["electoralvotes"]) / electorial_votes_total)
                 beta_probs.append(election_results["electoralvotes"] / electorial_votes_total)
 
