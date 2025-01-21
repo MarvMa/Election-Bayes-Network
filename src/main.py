@@ -10,7 +10,7 @@ ELECTION_RESULTS_FILE = Path("./data/preprocessed/1900-2024-historical-president
 
 
 def main():
-    # generate_unemployment_rate()
+    generate_unemployment_rate()
     generate_gdp_rate()
 
 
