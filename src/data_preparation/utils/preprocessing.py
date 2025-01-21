@@ -1,7 +1,7 @@
 from pathlib import Path
 import pandas as pd
 
-def preprocessFeatureData(src_fpath: str, avg_over_4_years: bool = False):
+def preprocess_feature_data(src_fpath: Path, avg_over_4_years: bool = False):
   """
   Function to merge custom data/ feature sets (e.g. as statewide unemployment rates, gpd, etc.)
   with historical winners from us presidential elections. Merged datasets are stored locally
@@ -24,16 +24,16 @@ def preprocessFeatureData(src_fpath: str, avg_over_4_years: bool = False):
     df_feature = pd.read_csv(src_fpath, delimiter=";")
     df_winners = pd.read_csv(winners_fpath)
 
-        if not any(col.lower() == 'year' for col in df_feature.columns):
-            raise ValueError("The input data must include a \"Year\" or \"year\" column.")
+    if not any(col.lower() == 'year' for col in df_feature.columns):
+      raise ValueError("The input data must include a \"Year\" or \"year\" column.")
 
-        match src_fpath:
+    match src_fpath:
 
       case feature if feature.is_file() and "unemployment" in feature.name:
         print(f"Start processing {src_fpath} ...")
         df_feature["ue_annual"] = df_feature.iloc[:, 1: -1].mean(axis=1).round(2)
 
-        if(avg_over_4_years):
+        if avg_over_4_years:
           print("avg_over_4_years flag is set to True. Start calculating annual average over whole election period of 4 years ...")
 
           df_feature["Year_group"] = (df_feature["Year"] // 4) * 4 + 4
@@ -43,9 +43,8 @@ def preprocessFeatureData(src_fpath: str, avg_over_4_years: bool = False):
 
           df_feature["ue_over_4_years"] = df_feature["Year_group"].map(avg_gdp_over_4_years).round(2)
 
-                    df_election_years = df_feature[df_feature["Year"] % 4 == 0]
-                    df_election_years = df_election_years[
-                        (df_election_years["Year"] >= 1952) & (df_election_years["Year"] <= 2024)]
+          df_election_years = df_feature[df_feature["Year"] % 4 == 0]
+          df_election_years = df_election_years[(df_election_years["Year"] >= 1952) & (df_election_years["Year"] <= 2024)]
 
           df_result = pd.merge(df_winners, df_election_years, left_on="year", right_on="Year", how="inner")
           df_result = df_result[["year", "party_simplified", "ue_over_4_years", "electoralvotes"]]
@@ -61,7 +60,7 @@ def preprocessFeatureData(src_fpath: str, avg_over_4_years: bool = False):
       case feature if feature.is_file() and "gdp" in feature.name:
         print(f"start processing {src_fpath} ...")
 
-        if(avg_over_4_years):
+        if avg_over_4_years:
           print("avg_over_4_years flag is set to True. Start calculating annual average over whole election period of 4 years ...")
 
           df_feature["Year_group"] = (df_feature["Year"] // 4) * 4 + 4
@@ -92,19 +91,19 @@ def preprocessFeatureData(src_fpath: str, avg_over_4_years: bool = False):
 
 def main():
 
-  df_ue_annual = preprocessFeatureData(
+  df_ue_annual = preprocess_feature_data(
     src_fpath=Path("data/raw/unemployment-raw/raw-unemployment-rates.csv"),
     avg_over_4_years=False)
   
-  df_ue_over_4_years = preprocessFeatureData(
+  df_ue_over_4_years = preprocess_feature_data(
     src_fpath=Path("data/raw/unemployment-raw/raw-unemployment-rates.csv"), 
     avg_over_4_years=True)
   
-  df_gdp = preprocessFeatureData(
+  df_gdp = preprocess_feature_data(
      src_fpath=Path("data/raw/gdp/real_gdp_growth(1).CSV"),
      avg_over_4_years=True)
 
-  df_gdp_over_4_years= preprocessFeatureData(
+  df_gdp_over_4_years= preprocess_feature_data(
      src_fpath=Path("data/raw/gdp/real_gdp_growth(1).CSV"),
      avg_over_4_years=False)
   
@@ -114,9 +113,7 @@ def main():
   df_final = pd.merge(df_final, df_ue_over_4_years, how="left", on="year")
   df_final = pd.merge(df_final, df_gdp, how="inner", on="year")
   df_final = pd.merge(df_final, df_gdp_over_4_years, how="inner", on="year")
-  # df_final = df_final.dropna()
   df_final.to_csv("data/preprocessed/combined.csv", index=False)
-
 
 
 if __name__ == "__main__":

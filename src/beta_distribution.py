@@ -148,13 +148,10 @@ def get_threshold_range(categorized_data, category):
     if category in thresholds:
         lower, upper = thresholds[category]
         if lower is None:
-            # return f"0.0<{upper}"
             return "low"
         elif upper is None:
-            # return f"{lower}<=X"
             return "medium"
         else:
-            # return f"{lower}<={upper}"
             return "high"
     return "Kategorie nicht gefunden"
 
@@ -164,9 +161,9 @@ def save_alpha_beta_values(category_probs, column_to_categorize, output_dir):
     Save alpha and beta values for each category into a JSON file.
 
     Args:
+        output_dir:
+        column_to_categorize:
         category_probs (tuple): Dictionary containing alpha and beta values for each category.
-        output_file (str): Path to the output JSON file.
-
     Returns:
         None
     """
@@ -188,7 +185,7 @@ def save_alpha_beta_values(category_probs, column_to_categorize, output_dir):
     print(f"Saved alpha and beta values to {output_file}")
 
 
-def calculate_and_visualize_distributions(feature_data_path, categorized_data_path, election_results_path, output_dir,
+def calculate_and_visualize_distributions(feature_data, categorized_data_path, election_results_path, output_dir,
                                           column_to_categorize):
     """
     Calculate beta distributions and visualize them.
@@ -196,7 +193,7 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
     Args:
         categorized_data_path:
         column_to_categorize:
-        feature_data_path (str): Path to the feature data CSV.
+        feature_data (pd.DataFrame): Path to the feature data CSV.
         election_results_path (str): Path to the election results CSV.
         output_dir (str): Directory to save plots and results.
 
@@ -204,9 +201,8 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
         None
     """
     # Load data
-    feature_data = pd.read_csv(feature_data_path)
     categorized_data = pd.read_json(categorized_data_path)
-    feature_data_name = Path(feature_data_path).stem
+    feature_data_name = column_to_categorize
     election_results = process_election_results(election_results_path)
 
     alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data)
