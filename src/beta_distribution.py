@@ -130,14 +130,16 @@ def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name
     x = np.linspace(0, 1, 1000)
     y = beta.pdf(x, alpha, beta_param)
 
-    plt.figure()
-    plt.plot(x, y, label=f"\u03B1={alpha:.2f}, \u03B2={beta_param:.2f})")
-    # plt.axvspan(x.min(), 0.5, facecolor="lightblue", alpha=0.5, label="DEMOCRATS")
-    # plt.axvspan(0.5, x.max(), facecolor="#FFAAAA", alpha=0.5, label="REPUBLICANS")
+    plt.figure(figsize=(10, 6))
+
+    plt.plot(x, y, label=f"\u03B1={alpha:.2f}, \u03B2={beta_param:.2f}")
+    plt.axvspan(x.min(), 0.5, facecolor="lightblue", alpha=0.5, label="DEMOCRATS")
+    plt.axvspan(0.5, x.max(), facecolor="#FFAAAA", alpha=0.5, label="REPUBLICANS")
     plt.title(f"Beta Distribution {feature_data_name}")
     plt.xlabel("Probability")
     plt.ylabel("Density")
-    plt.legend()
+    plt.legend(fontsize=11)
+    plt.grid(alpha=0.4)
 
     # Save the plot
     plot_path = Path(output_dir) / f"beta_distribution_{feature_data_name}.png"
@@ -238,16 +240,16 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
     alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data, election_results, column_to_categorize)
 
     # Fit beta distribution
-    # beta_params = fit_beta_distribution(alpha_probs, beta_probs)
-    beta_demo = fit_beta_distribution(alpha_probs, beta_probs)
-    beta_rep = fit_beta_distribution(alpha_probs, beta_probs)
+    beta_params = fit_beta_distribution(alpha_probs, beta_probs)
+    # beta_demo = fit_beta_distribution(alpha_probs, beta_probs)
+    # beta_rep = fit_beta_distribution(alpha_probs, beta_probs)
 
     # Visualize beta distribution for the entire dataset
-    # visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
+    visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
 
-    create_beta_dist_plots(beta_demo["alpha"], beta_demo["beta"], 
-                           beta_rep["beta"], beta_rep["alpha"],
-                           output_dir, feature_data_name)
+    # create_beta_dist_plots(beta_demo["alpha"], beta_demo["beta"], 
+    #                        beta_rep["beta"], beta_rep["alpha"],
+    #                        output_dir, feature_data_name)
 
     # Calculate yearly probabilities using categorized data
     category_probs = calculate_yearly_probabilities_using_categories(categorized_data, election_results,
@@ -262,13 +264,13 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
 
         feature_data_name_with_category = f"{column_to_categorize}-{treshold_range}"
 
-        # beta_params = fit_beta_distribution(alpha_probs, beta_probs)
-        # visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir,
-        #                             feature_data_name_with_category)
-        beta_demo = fit_beta_distribution(alpha_probs, beta_probs)
-        beta_rep = fit_beta_distribution(alpha_probs, beta_probs)
-        create_beta_dist_plots(beta_demo["alpha"], beta_demo["beta"], 
-                        beta_rep["beta"], beta_rep["alpha"],
-                        output_dir, feature_data_name_with_category)
+        beta_params = fit_beta_distribution(alpha_probs, beta_probs)
+        visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir,
+                                    feature_data_name_with_category)
+        # beta_demo = fit_beta_distribution(alpha_probs, beta_probs)
+        # beta_rep = fit_beta_distribution(alpha_probs, beta_probs)
+        # create_beta_dist_plots(beta_demo["alpha"], beta_demo["beta"], 
+        #                 beta_rep["beta"], beta_rep["alpha"],
+        #                 output_dir, feature_data_name_with_category)
 
 
