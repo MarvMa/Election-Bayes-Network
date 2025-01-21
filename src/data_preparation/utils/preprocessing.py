@@ -24,10 +24,10 @@ def preprocessFeatureData(src_fpath: str, avg_over_4_years: bool = False):
     df_feature = pd.read_csv(src_fpath, delimiter=";")
     df_winners = pd.read_csv(winners_fpath)
 
-    if not any(col.lower() == 'year' for col in df_feature.columns):
-      raise ValueError("The input data must include a \"Year\" or \"year\" column.")
+        if not any(col.lower() == 'year' for col in df_feature.columns):
+            raise ValueError("The input data must include a \"Year\" or \"year\" column.")
 
-    match src_fpath:
+        match src_fpath:
 
       case feature if feature.is_file() and "unemployment" in feature.name:
         print(f"Start processing {src_fpath} ...")
@@ -43,8 +43,9 @@ def preprocessFeatureData(src_fpath: str, avg_over_4_years: bool = False):
 
           df_feature["ue_over_4_years"] = df_feature["Year_group"].map(avg_gdp_over_4_years).round(2)
 
-          df_election_years = df_feature[df_feature["Year"] % 4 == 0]
-          df_election_years = df_election_years[(df_election_years["Year"] >= 1952) & (df_election_years["Year"] <= 2024)]
+                    df_election_years = df_feature[df_feature["Year"] % 4 == 0]
+                    df_election_years = df_election_years[
+                        (df_election_years["Year"] >= 1952) & (df_election_years["Year"] <= 2024)]
 
           df_result = pd.merge(df_winners, df_election_years, left_on="year", right_on="Year", how="inner")
           df_result = df_result[["year", "party_simplified", "ue_over_4_years", "electoralvotes"]]
@@ -115,6 +116,7 @@ def main():
   df_final = pd.merge(df_final, df_gdp_over_4_years, how="inner", on="year")
   # df_final = df_final.dropna()
   df_final.to_csv("data/preprocessed/combined.csv", index=False)
+
 
 
 if __name__ == "__main__":
