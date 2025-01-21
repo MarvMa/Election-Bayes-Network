@@ -1,7 +1,7 @@
 from pathlib import Path
 from beta_distribution import calculate_and_visualize_distributions
 from data_preparation.categorize_data import process_and_categorize_csv
-from data_preparation.utils.preprocessing import preprocessFeatureData
+from data_preparation.utils.preprocessing import mergeDataFrames, preprocessFeatureData
 
 CATEGORIZED_OUTPUT_DIR = Path("./data/categorized_data")
 BETA_DIST_OUTPUT_DIR = Path("./data/beta-distribution/plots")
@@ -9,6 +9,7 @@ ELECTION_RESULTS_FILE = Path("./data/preprocessed/1900-2024-historical-president
 
 
 def main():
+    mergeDataFrames()
     generate_unemployment_rate()
     # generate_gdp_rate()
     # generate_unemployment_rate_2()
