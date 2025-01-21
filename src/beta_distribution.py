@@ -162,14 +162,43 @@ def get_threshold_range(categorized_data, category):
         lower, upper = thresholds[category]
         if lower is None:
             # return f"0.0<{upper}"
-            return f"low"
+            return "low"
         elif upper is None:
             # return f"{lower}<=X"
-            return f"medium"
+            return "medium"
         else:
             # return f"{lower}<={upper}"
-            return f"high"
+            return "high"
     return "Kategorie nicht gefunden"
+
+
+def save_alpha_beta_values(category_probs, column_to_categorize, output_dir):
+    """
+    Save alpha and beta values for each category into a JSON file.
+
+    Args:
+        category_probs (dict): Dictionary containing alpha and beta values for each category.
+        output_file (str): Path to the output JSON file.
+
+    Returns:
+        None
+    """
+    output_file = output_dir / f"data/values_{column_to_categorize}.json"  # Save to file
+    feature_data = {}
+
+    for category_name, probs in category_probs.items():
+        alpha_sum = sum(probs["alpha"])
+        beta_sum = sum(probs["beta"])
+
+        feature_data[category_name] = {
+            "alpha": alpha_sum,
+            "beta": beta_sum
+        }
+
+    # Save all categories for the feature to a single JSON file
+    with open(output_file, "w") as file:
+        json.dump(feature_data, file, indent=4)
+    print(f"Saved alpha and beta values to {output_file}")
 
 
 def calculate_and_visualize_distributions(feature_data_path, categorized_data_path, election_results_path, output_dir,
@@ -206,6 +235,7 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
     category_probs = calculate_yearly_probabilities_using_categories(categorized_data, election_results,
                                                                      column_to_categorize)
 
+    save_alpha_beta_values(category_probs, column_to_categorize, output_dir)
     # visualize beta distribution for each category
     for category_name, probs in category_probs.items():
         alpha_probs = probs["alpha"]

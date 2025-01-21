@@ -1,0 +1,14 @@
+{
+    "Category 1": {
+        "alpha": 5,
+        "beta": 3
+    },
+    "Category 2": {
+        "alpha": 3,
+        "beta": 4
+    },
+    "Category 3": {
+        "alpha": 3,
+        "beta": 7
+    }
+}
