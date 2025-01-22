@@ -14,7 +14,7 @@ PROBABILITY_DEMOCRATS = 'P(Democrats)'
 PROBABILITY_REPUBLICANS = 'P(Republicans)'
 GDP_FILE_PATH_CATEGORIES = "./data/categorized_data/gdp_avg_over_4_years_categories_with_year.json"
 UE_FILE_PATH_CATEGORIES = "./data/categorized_data/ue_over_4_years_categories_with_year.json"
-
+DEBT_FILE_PATH_CATEGORIES = "./data/categorized_data/debt_avg_over_4_years_categories_with_year.json"
 
 
 def calculate_probabilities(data: DataFrame, name: str) -> DataFrame:
@@ -152,24 +152,28 @@ def create_combined_probabilities():
     # given file path for values gdp avg over 4 years in json
     gdp_avg_over_4_years_path = Path("./data/beta-distribution/plots/data/values_gdp_avg_over_4_years.json")
     ue_avg_over_4_years_path = Path("./data/beta-distribution/plots/data/values_ue_over_4_years.json")
+    debt_avg_over_4_years_path = Path("./data/beta-distribution/plots/data/values_debt_avg_over_4_years.json")
 
     gdp_data = pd.read_json(gdp_avg_over_4_years_path)
     ue_data = pd.read_json(ue_avg_over_4_years_path)
+    debt_data = pd.read_json(debt_avg_over_4_years_path)
 
     gdp_probabilities = calculate_probabilities(gdp_data, "GDP")
     ue_probabilities = calculate_probabilities(ue_data, "UE")
+    debt_probabilities = calculate_probabilities(ue_data, "DEBT")
 
     print("GDP Probabilities:\n", gdp_probabilities)
     print("Unemployment Rate Probabilities:\n", ue_probabilities)
+    print("US debt:\n", debt_probabilities)
 
     combined_df = combine_probabilities(
-        dataframes=[gdp_probabilities, ue_probabilities],
-        category_columns=['GDP', 'UE'],
+        dataframes=[gdp_probabilities, ue_probabilities, debt_probabilities],
+        category_columns=['GDP', 'UE', 'DEBT'],
         probability_columns=[PROBABILITY_DEMOCRATS, PROBABILITY_REPUBLICANS]
     )
 
     print("\n", combined_df)
-    return gdp_probabilities, ue_probabilities, combined_df
+    return gdp_probabilities, ue_probabilities, debt_probabilities, combined_df
 
 
 def determine_category(value, file_path):
@@ -200,12 +204,13 @@ def determine_category(value, file_path):
     return "Value does not fit into any category"
 
 
-def benchmark_helper(gdp_value, ue_value):
-    gdp_table, ue_table, _ = create_combined_probabilities()
+def benchmark_helper(gdp_value, ue_value, debt_value):
+    gdp_table, ue_table, debt_table, _ = create_combined_probabilities()
 
     input_data = {
         'GDP': gdp_table,
-        'UE': ue_table
+        'UE': ue_table,
+        'DEBT': debt_table
     }
 
     model, inference_bench = create_bayes_network(input_data)
@@ -216,31 +221,44 @@ def benchmark_helper(gdp_value, ue_value):
     ue_category = determine_category(ue_value, UE_FILE_PATH_CATEGORIES)
     print(f"The value {ue_value} belongs to Unemployment category: {ue_category}")
 
-    prediction_result = inference_bench.query(variables=['Party'], evidence={'GDP': gdp_category, 'UE': ue_category})
+    debt_category = determine_category(debt_value, DEBT_FILE_PATH_CATEGORIES)
+    print(f"The value {debt_value} belongs to US debt category: {ue_category}")
+
+    prediction_result = inference_bench.query(variables=['Party'],
+                                              evidence={'GDP': gdp_category, 'UE': ue_category, 'DEBT': debt_category})
     print(prediction_result)
     return prediction_result
 
+
 if __name__ == "__main__":
-    gdp_cpd, ue_cpd, combined_cpd = create_combined_probabilities()
+    gdp_cpd, ue_cpd, debt_cpd, combined_cpd = create_combined_probabilities()
 
     feature_data = {
         'GDP': gdp_cpd,
-        'UE': ue_cpd
+        'UE': ue_cpd,
+        'DEBT': debt_cpd
     }
 
     model, inference = create_bayes_network(feature_data)
 
     # value_to_check = 3.83 # 2024
     # value_to_check = 1.48 # 2020
-    value_to_check = 2.33  # 2016
-    category_gdp = determine_category(value_to_check, GDP_FILE_PATH_CATEGORIES)
-    print(f"The value {value_to_check} belongs to GDP category: {category_gdp}")
+    value_to_check_gdp = 2.33  # 2016
+    category_gdp = determine_category(value_to_check_gdp, GDP_FILE_PATH_CATEGORIES)
+    print(f"The value {value_to_check_gdp} belongs to GDP category: {category_gdp}")
 
     # value_to_check = 4.16 # 2024
     # value_to_check = 5.0 # 2020
-    value_to_check = 5.92  # 2016
-    category_ue = determine_category(value_to_check, UE_FILE_PATH_CATEGORIES)
-    print(f"The value {value_to_check} belongs to Unemployment category: {category_ue}")
+    value_to_check_ue = 5.92  # 2016
+    category_ue = determine_category(value_to_check_ue, UE_FILE_PATH_CATEGORIES)
+    print(f"The value {value_to_check_ue} belongs to Unemployment category: {category_ue}")
 
-    query_result = inference.query(variables=['Party'], evidence={'GDP': category_gdp, 'UE': category_ue})
+    # value_to_check_debt = 0.0508  # 2024
+    # value_to_check_debt = 0.0847  # 2020
+    value_to_check_debt = 0.0712  # 2016
+    category_debt = determine_category(value_to_check_debt, DEBT_FILE_PATH_CATEGORIES)
+    print(f"The value {value_to_check_debt} belongs to US debt category: {category_debt}")
+
+    query_result = inference.query(variables=['Party'],
+                                   evidence={'GDP': category_gdp, 'UE': category_ue, 'DEBT': category_debt})
     print(query_result)

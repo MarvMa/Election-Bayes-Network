@@ -68,30 +68,27 @@ def process_combined_data(file_path):
         - At the end, saves all benchmark results to a new CSV file.
 
     Returns:
-        None: Results are saved to './data/benchmark/benchmark_results.csv'.
+        None: Results are saved to './data/benchmark/benchmark_results_gdb_eu_debt.csv'.
     """
     benchmark_results = []
 
     for year in range(1952, 2025, 4):  # Iterate over years from 1952 to 2024
         # Load the current CSV state
         combined_data = pd.read_csv(file_path)
-
         # Find the row corresponding to the current year
         row_data = combined_data[combined_data['year'] == year]
-
         if row_data.empty:
             print(f"No data found for the year {year}. Skipping...")
             continue
-
         # Remove the current row from the DataFrame
         combined_data = combined_data[combined_data['year'] != year].reset_index(drop=True)
-
         # Save the updated DataFrame back to the CSV
         combined_data.to_csv(file_path, index=False)
 
         year = row_data['year'].values[0]
         ue_value = row_data['ue_over_4_years'].values[0]
         gdp_value = row_data['gdp_avg_over_4_years'].values[0]
+        debt_value = row_data['debt_avg_over_4_years'].values[0]
         election_won_seats = row_data['electoralvotes'].values[0]
         party_simplified = row_data['party_simplified'].values[0]
 
@@ -99,8 +96,8 @@ def process_combined_data(file_path):
 
         # Run Beta-Distribution
         run_beta_distribution()
-        # Run Inference with row-data
-        prediction_result = benchmark_helper(gdp_value, ue_value)
+
+        prediction_result = benchmark_helper(gdp_value, ue_value, debt_value)
         predicted_seat_percentage, predicted_winning_party = evaluate_prediction_result(prediction_result)
 
         match_status = "MATCHED" if party_simplified.upper() == predicted_winning_party else "DID NOT MATCH"
@@ -124,7 +121,7 @@ def process_combined_data(file_path):
     benchmark_results_df.sort_values(by="Year", inplace=True)
     benchmark_results_df.to_csv("./data/benchmark/benchmark_results.csv", index=False)
 
-    print("Benchmark results saved to 'benchmark_results.csv'.")
+    print("Benchmark results saved to 'benchmark_results_gdb_eu_debt.csv'.")
 
 
 # Example usage
