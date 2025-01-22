@@ -13,6 +13,7 @@ RAW_UNEMPLOYMENT_RATE = Path("./data/raw/unemployment-raw/raw-unemployment-rates
 COMBINED_DATA = Path("./data/preprocessed/combined.csv")
 NUM_CATEGORIES = 3
 
+#TODO: make this code exportable 
 
 def main():
     combined_data = pd.read_csv(COMBINED_DATA)
