@@ -17,9 +17,9 @@ NUM_CATEGORIES = 3
 def main():
     combined_data = pd.read_csv(COMBINED_DATA)
 
-    generate_unemployment_rate(combined_data)
-    generate_gdp_rate(combined_data)
-    generate_dept_rate(combined_data)
+    # generate_unemployment_rate(combined_data)
+    # generate_gdp_rate(combined_data)
+    # generate_dept_rate(combined_data)
 
 
 def generate_unemployment_rate(combined_data: pd.DataFrame):
