@@ -212,12 +212,14 @@ if __name__ == "__main__":
     ue_file_path = "./data/categorized_data/ue_over_4_years_categories_with_year.json"
 
     # value_to_check = 3.83 # 2024
-    value_to_check = 1.48 # 2020
+    # value_to_check = 1.48 # 2020
+    value_to_check = 2.33 # 2016
     category_gdp = determine_category(value_to_check, gdp_file_path)
     print(f"The value {value_to_check} belongs to GDP category: {category_gdp}")
 
     # value_to_check = 4.16 # 2024
-    value_to_check = 5.0 # 2020
+    # value_to_check = 5.0 # 2020
+    value_to_check = 5.92 # 2016
     category_ue = determine_category(value_to_check, ue_file_path)
     print(f"The value {value_to_check} belongs to Unemployment category: {category_ue}")
 
