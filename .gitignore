@@ -3,3 +3,5 @@ venv/
 .venv/
 *.ipynb
 *.DS_Store
+__pycache__/
+src/__pycache__/

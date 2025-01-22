@@ -28,82 +28,67 @@ def fit_beta_distribution(alpha_probs, beta_probs):
     return {"alpha": alpha_sum, "beta": beta_sum}
 
 
-def process_election_results(election_results_path):
-    """
-    Processes election results to map years to winning parties.
-
-    Args:
-        election_results_path (str): Path to the election results CSV file.
-
-    Returns:
-        dict: Mapping of years to winning party.
-    """
-    df = pd.read_csv(election_results_path)
-    return dict(zip(df['year'], df['party_simplified']))
-
-
-def calculate_yearly_probabilities(feature_data, election_results, column_to_categorize):
+def calculate_yearly_probabilities(feature_data):
     """
     Calculate probabilities of election outcomes based on unemployment data.
 
     Args:
         feature_data (pd.DataFrame): DataFrame containing feature_data rates by year.
-        election_results (dict): Mapping of years to parties.
-        column_to_categorize: Column name to categorize.
 
     Returns:
         tuple: Lists of probabilities for alpha (Democrats) and beta (Republicans).
     """
     alpha_probs = [1]  # Probabilities for Democrats
     beta_probs = [1]  # Probabilities for Republicans
+    electorial_votes_total = 538
+
     for index, row in feature_data.iterrows():
-        year = row["year"]
-        if year not in election_results:
-            continue
 
-        # Assign probabilities based on unemployment rate's effect on each party
-        if election_results[year] == "DEMOCRAT":
-            alpha_probs.append(1)
-            beta_probs.append(0)
-        elif election_results[year] == "REPUBLICAN":
-            alpha_probs.append(0)
-            beta_probs.append(1)
+        # Assign probabilities based on unemployment rate"s effect on each party
+        if row["party_simplified"] == "DEMOCRAT":
+            alpha_probs.append(row["electoralvotes"] / electorial_votes_total)
+            beta_probs.append((electorial_votes_total - row["electoralvotes"]) / electorial_votes_total)
 
+        elif row["party_simplified"] == "REPUBLICAN":
+            alpha_probs.append((electorial_votes_total - row["electoralvotes"]) / electorial_votes_total)
+            beta_probs.append(row["electoralvotes"] / electorial_votes_total)
+
+    print(alpha_probs)
+    print(beta_probs)
     return alpha_probs, beta_probs
 
 
-def calculate_yearly_probabilities_using_categories(feature_data, election_results, column_to_categorize):
+def calculate_yearly_probabilities_using_categories(categorized_data, election_results, feature_data):
     """
     Calculate probabilities of election outcomes based on categorized data.
 
     Args:
-        feature_data (pd.DataFrame): DataFrame containing categorized feature_data rates by year.
+        categorized_data (pd.DataFrame): DataFrame containing categorized feature_data rates by year.
         election_results (dict): Mapping of years to parties.
-        column_to_categorize: Column name to categorize.
+        feature_data (pd.DataFrame): DataFrame containing feature_data rates by
 
     Returns:
         tuple: Lists of probabilities for alpha (Democrats) and beta (Republicans).
     """
-
     category_probs = {}
 
-    for category_name, categorized_values in feature_data["categorized_data"].items():
+    for category_name, categorized_values in categorized_data["categorized_data"].items():
         alpha_probs = [1]  # Probabilities for Democrats
         beta_probs = [1]  # Probabilities for Republicans
+        electorial_votes_total = 538
 
         for entry in categorized_values:
             year = entry["year"]
-
-            if year not in election_results:
-                print(f"Year {year} not found in election results.")
-                continue
+            electoral_votes = feature_data.loc[feature_data["year"] == year, "electoralvotes"].values[0]
 
             if election_results[year] == "DEMOCRAT":
-                alpha_probs.append(1)
-                beta_probs.append(0)
+                alpha_probs.append(electoral_votes / electorial_votes_total)
+                beta_probs.append(
+                    (electorial_votes_total - electoral_votes) / electorial_votes_total)
             elif election_results[year] == "REPUBLICAN":
-                alpha_probs.append(0)
-                beta_probs.append(1)
+                alpha_probs.append(
+                    (electorial_votes_total - electoral_votes) / electorial_votes_total)
+                beta_probs.append(electoral_votes / electorial_votes_total)
 
             category_probs[category_name] = {
                 "alpha": alpha_probs,
@@ -130,14 +115,16 @@ def visualize_beta_distribution(alpha, beta_param, output_dir, feature_data_name
     x = np.linspace(0, 1, 1000)
     y = beta.pdf(x, beta_param, alpha)
 
-    plt.figure()
-    plt.plot(x, y, label=f"\u03B1={alpha:.2f}, \u03B2={beta_param:.2f})")
-    plt.axvspan(x.min(), 0.5, facecolor='lightblue', alpha=0.5, label='DEMOCRATS')
-    plt.axvspan(0.5, x.max(), facecolor='#FFAAAA', alpha=0.5, label='REPUBLICANS')
+    plt.figure(figsize=(10, 6))
+
+    plt.plot(x, y, label=f"\u03B1={alpha:.2f}, \u03B2={beta_param:.2f}")
+    plt.axvspan(x.min(), 0.5, facecolor="lightblue", alpha=0.5, label="DEMOCRATS")
+    plt.axvspan(0.5, x.max(), facecolor="#FFAAAA", alpha=0.5, label="REPUBLICANS")
     plt.title(f"Beta Distribution {feature_data_name}")
     plt.xlabel("Probability")
     plt.ylabel("Density")
-    plt.legend()
+    plt.legend(fontsize=11)
+    plt.grid(alpha=0.4)
 
     # Save the plot
     plot_path = Path(output_dir) / f"beta_distribution_{feature_data_name}.png"
@@ -161,13 +148,10 @@ def get_threshold_range(categorized_data, category):
     if category in thresholds:
         lower, upper = thresholds[category]
         if lower is None:
-            # return f"0.0<{upper}"
             return "low"
         elif upper is None:
-            # return f"{lower}<=X"
             return "medium"
         else:
-            # return f"{lower}<={upper}"
             return "high"
     return "Kategorie nicht gefunden"
 
@@ -177,9 +161,9 @@ def save_alpha_beta_values(category_probs, column_to_categorize, output_dir):
     Save alpha and beta values for each category into a JSON file.
 
     Args:
-        category_probs (dict): Dictionary containing alpha and beta values for each category.
-        output_file (str): Path to the output JSON file.
-
+        output_dir:
+        column_to_categorize:
+        category_probs (tuple): Dictionary containing alpha and beta values for each category.
     Returns:
         None
     """
@@ -201,7 +185,7 @@ def save_alpha_beta_values(category_probs, column_to_categorize, output_dir):
     print(f"Saved alpha and beta values to {output_file}")
 
 
-def calculate_and_visualize_distributions(feature_data_path, categorized_data_path, election_results_path, output_dir,
+def calculate_and_visualize_distributions(feature_data, categorized_data_path, election_results_path, output_dir,
                                           column_to_categorize):
     """
     Calculate beta distributions and visualize them.
@@ -209,7 +193,7 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
     Args:
         categorized_data_path:
         column_to_categorize:
-        feature_data_path (str): Path to the feature data CSV.
+        feature_data (pd.DataFrame): Path to the feature data CSV.
         election_results_path (str): Path to the election results CSV.
         output_dir (str): Directory to save plots and results.
 
@@ -217,26 +201,20 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
         None
     """
     # Load data
-    feature_data = pd.read_csv(feature_data_path)
     categorized_data = pd.read_json(categorized_data_path)
-    feature_data_name = Path(feature_data_path).stem
+    feature_data_name = column_to_categorize
     election_results = process_election_results(election_results_path)
 
-    # Calculate yearly probabilities
-    alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data, election_results, column_to_categorize)
+    alpha_probs, beta_probs = calculate_yearly_probabilities(feature_data)
 
-    # Fit beta distribution
     beta_params = fit_beta_distribution(alpha_probs, beta_probs)
 
-    # Visualize beta distribution for the entire dataset
     visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir, feature_data_name)
 
-    # Calculate yearly probabilities using categorized data
-    category_probs = calculate_yearly_probabilities_using_categories(categorized_data, election_results,
-                                                                     column_to_categorize)
+    category_probs = calculate_yearly_probabilities_using_categories(categorized_data, election_results, feature_data)
 
     save_alpha_beta_values(category_probs, column_to_categorize, output_dir)
-    # visualize beta distribution for each category
+
     for category_name, probs in category_probs.items():
         alpha_probs = probs["alpha"]
         beta_probs = probs["beta"]
@@ -248,3 +226,15 @@ def calculate_and_visualize_distributions(feature_data_path, categorized_data_pa
         beta_params = fit_beta_distribution(alpha_probs, beta_probs)
         visualize_beta_distribution(beta_params["alpha"], beta_params["beta"], output_dir,
                                     feature_data_name_with_category)
+
+
+def process_election_results(election_results_path):
+    """
+    Processes election results to map years to winning parties.
+    #     Processes election results to map years to winning parties.
+    #     Args:
+    #         election_results_path (str): Path to the election results CSV file.
+    Returns: dict: Mapping of years to winning party.
+    """
+    df = pd.read_csv(election_results_path)
+    return dict(zip(df["year"], df["party_simplified"]))

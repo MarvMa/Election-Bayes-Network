@@ -1,7 +1,6 @@
 import numpy as np
 import pandas as pd
 import json
-import os
 from pathlib import Path
 
 
@@ -49,12 +48,12 @@ def determine_thresholds(data, num_categories):
     return thresholds
 
 
-def process_and_categorize_csv(file_path, column_name, num_categories, output_dir):
+def process_and_categorize_csv(combined_data, column_name, num_categories, output_dir):
     """
     Processes a CSV file to categorize data with their corresponding years and saves the results.
 
     Args:
-        file_path (str): Path to the CSV file.
+        combined_data (pd.DataFrame): Path to the CSV file.
         column_name (str): Column name to be analyzed.
         num_categories (int): Number of desired categories.
         output_dir (Path): Directory where categorized data will be saved.
@@ -66,15 +65,12 @@ def process_and_categorize_csv(file_path, column_name, num_categories, output_di
     # Define the year column explicitly
     year_column = "year"
 
-    # Load the CSV file
-    df = pd.read_csv(file_path)
-
     # Check if the columns exist
-    if column_name not in df.columns or year_column not in df.columns:
+    if column_name not in combined_data.columns or year_column not in combined_data.columns:
         raise ValueError(f"Columns '{column_name}' or '{year_column}' not found in the CSV file.")
 
     # Extract and clean data
-    data = df[[column_name, year_column]].dropna()
+    data = combined_data[[column_name, year_column]].dropna()
     values = data[column_name].values
     years = data[year_column].values
 
@@ -95,9 +91,7 @@ def process_and_categorize_csv(file_path, column_name, num_categories, output_di
     # Ensure output directory exists
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Generate output file path
-    base_name = Path(file_path).stem
-    output_file = output_dir / f"{base_name}_{column_name}_categories_with_year.json"
+    output_file = f"data/categorized_data/{column_name}_categories_with_year.json"
 
     # Save results
     results = {
@@ -109,4 +103,4 @@ def process_and_categorize_csv(file_path, column_name, num_categories, output_di
 
     print(f"Results saved in '{output_file}'.")
 
-    return "." / output_file
+    return "./" + output_file
