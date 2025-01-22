@@ -1,7 +1,7 @@
 from pathlib import Path
 import pandas as pd
 
-def preprocess_feature_data(src_fpath: Path, avg_over_4_years: bool = False):
+def preprocessFeatureData(src_fpath: str, avg_over_4_years: bool = False):
   """
   Function to merge custom data/ feature sets (e.g. as statewide unemployment rates, gpd, etc.)
   with historical winners from us presidential elections. Merged datasets are stored locally
@@ -30,11 +30,10 @@ def preprocess_feature_data(src_fpath: Path, avg_over_4_years: bool = False):
     match src_fpath:
 
       case feature if feature.is_file() and "unemployment" in feature.name:
-        print(f"Start processing {src_fpath} ...")
         df_feature["ue_annual"] = df_feature.iloc[:, 1: -1].mean(axis=1).round(2)
 
-        if avg_over_4_years:
-          print("avg_over_4_years flag is set to True. Start calculating annual average over whole election period of 4 years ...")
+        if(avg_over_4_years):
+          print(f"Start processing {src_fpath} with average over 4 year election period...")
 
           df_feature["Year_group"] = (df_feature["Year"] // 4) * 4 + 4
           df_feature.loc[df_feature["Year"] % 4 == 0, "Year_group"] -= 4  # Adjust the year group by subtracting 4 for election years
@@ -51,6 +50,7 @@ def preprocess_feature_data(src_fpath: Path, avg_over_4_years: bool = False):
           return df_result[["year", "ue_over_4_years"]] # exit case
 
         else:
+          print(f"Start processing {src_fpath} ...")
           df_feature_downsampled =  df_feature[::4].reset_index(drop=True)
           df_result = pd.merge(df_winners, df_feature_downsampled, left_on="year", right_on="Year", how="inner")
           df_result = df_result[["year", "party_simplified", "ue_annual", "electoralvotes"]]
@@ -58,10 +58,9 @@ def preprocess_feature_data(src_fpath: Path, avg_over_4_years: bool = False):
 
       
       case feature if feature.is_file() and "gdp" in feature.name:
-        print(f"start processing {src_fpath} ...")
 
-        if avg_over_4_years:
-          print("avg_over_4_years flag is set to True. Start calculating annual average over whole election period of 4 years ...")
+        if(avg_over_4_years):
+          print(f"Start processing {src_fpath} with average over 4 year election period...")
 
           df_feature["Year_group"] = (df_feature["Year"] // 4) * 4 + 4
           df_feature.loc[df_feature["Year"] % 4 == 0, "Year_group"] -= 4  # Adjust the year group by subtracting 4 for election years
@@ -77,6 +76,7 @@ def preprocess_feature_data(src_fpath: Path, avg_over_4_years: bool = False):
           return df_result[["year", "gdp_avg_over_4_years"]]
 
         else:
+          print(f"Start processing {src_fpath} ...")
           df_feature_downsampled = df_feature[::4].reset_index(drop=True)
           df_result = pd.merge(df_winners, df_feature_downsampled, left_on="year", right_on="Year", how="inner")
           df_result = df_result[["year", "party_simplified", "gdp-change", "electoralvotes"]]
@@ -89,32 +89,32 @@ def preprocess_feature_data(src_fpath: Path, avg_over_4_years: bool = False):
   except Exception as e:
       print(f"An unexpected error occurred: {e}")
 
-def main():
+def mergeDataFrames():
+  """
+  Add description
+  """
+  file_list = [
+    "data/raw/unemployment-raw/raw-unemployment-rates.csv",
+    "data/raw/gdp/real_gdp_growth(1).csv"
+  ]
+  dest_fpath = "data/preprocessed/combined.csv"
 
-  df_ue_annual = preprocess_feature_data(
-    src_fpath=Path("data/raw/unemployment-raw/raw-unemployment-rates.csv"),
-    avg_over_4_years=False)
-  
-  df_ue_over_4_years = preprocess_feature_data(
-    src_fpath=Path("data/raw/unemployment-raw/raw-unemployment-rates.csv"), 
-    avg_over_4_years=True)
-  
-  df_gdp = preprocess_feature_data(
-     src_fpath=Path("data/raw/gdp/real_gdp_growth(1).CSV"),
-     avg_over_4_years=True)
+  print("Start reading preprocessed files into dataframes ... ")
 
-  df_gdp_over_4_years= preprocess_feature_data(
-     src_fpath=Path("data/raw/gdp/real_gdp_growth(1).CSV"),
-     avg_over_4_years=False)
-  
   winners_fpath = "data/preprocessed/1900-2024-historical-presidents.csv"
   df_winners = pd.read_csv(winners_fpath).drop("candidate", axis=1)
-  df_final = pd.merge(df_winners, df_ue_annual, how="inner", on="year")
-  df_final = pd.merge(df_final, df_ue_over_4_years, how="left", on="year")
-  df_final = pd.merge(df_final, df_gdp, how="inner", on="year")
-  df_final = pd.merge(df_final, df_gdp_over_4_years, how="inner", on="year")
-  df_final.to_csv("data/preprocessed/combined.csv", index=False)
 
+  df_ue_annual = preprocessFeatureData(src_fpath=Path(file_list[0]), avg_over_4_years=False)
+  df_ue_over_4_years = preprocessFeatureData(src_fpath=Path(file_list[0]), avg_over_4_years=True)
+  df_gdp = preprocessFeatureData(src_fpath=Path(file_list[1]), avg_over_4_years=True)
+  df_gdp_over_4_years= preprocessFeatureData(src_fpath=Path(file_list[1]),avg_over_4_years=False)
 
-if __name__ == "__main__":
-    main()
+  dfs = [df_winners, df_ue_annual, df_ue_over_4_years, df_gdp, df_gdp_over_4_years]
+  df_final = dfs[0]
+
+  for df in dfs[1:]:
+    df_final = pd.merge(df_final, df, on='year', how='inner')
+  
+  df_final.to_csv(dest_fpath, index=False)
+  print(f"Successfully merged and saved files to: {dest_fpath}")
+  return 
