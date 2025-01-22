@@ -167,7 +167,7 @@ def save_alpha_beta_values(category_probs, column_to_categorize, output_dir):
     Returns:
         None
     """
-    output_file = output_dir / f"data/values_{column_to_categorize}.json"  # Save to file
+    output_file = output_dir / f"data/values_{column_to_categorize}.json"
     feature_data = {}
 
     for category_name, probs in category_probs.items():
