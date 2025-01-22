@@ -5,20 +5,18 @@ import pandas as pd
 from beta_distribution import calculate_and_visualize_distributions
 from data_preparation.categorize_data import process_and_categorize_csv
 
-CATEGORIZED_OUTPUT_DIR = Path("../data/categorized_data")
-BETA_DIST_OUTPUT_DIR = Path("../data/beta-distribution/plots")
-ELECTION_RESULTS_FILE = Path("../data/preprocessed/1900-2024-historical-presidents.csv")
-RAW_UNEMPLOYMENT_RATE = Path("../data/raw/unemployment-raw/raw-unemployment-rates.csv")
-COMBINED_DATA = Path("../data/preprocessed/combined.csv")
+CATEGORIZED_OUTPUT_DIR = Path("./data/categorized_data")
+BETA_DIST_OUTPUT_DIR = Path("./data/beta-distribution/plots")
+ELECTION_RESULTS_FILE = Path("./data/preprocessed/1900-2024-historical-presidents.csv")
+RAW_UNEMPLOYMENT_RATE = Path("./data/raw/unemployment-raw/raw-unemployment-rates.csv")
+COMBINED_DATA = Path("./data/preprocessed/combined.csv")
 NUM_CATEGORIES = 3
 
-#TODO: make this code exportable 
-
-def main():
+def run_beta_distribution():
     combined_data = pd.read_csv(COMBINED_DATA)
 
-    # generate_unemployment_rate(combined_data)
-    # generate_gdp_rate(combined_data)
+    generate_unemployment_rate(combined_data)
+    generate_gdp_rate(combined_data)
     # generate_dept_rate(combined_data)
 
 
@@ -78,4 +76,4 @@ def calculate_and_visualize_beta_distributions(unemployment_file, categorized_da
 
 
 if __name__ == "__main__":
-    main()
+    run_beta_distribution()
