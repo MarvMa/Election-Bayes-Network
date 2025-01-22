@@ -1,3 +1,4 @@
+import json
 from itertools import product
 from pathlib import Path
 
@@ -6,6 +7,8 @@ from pandas import DataFrame
 from pgmpy.factors.discrete import TabularCPD
 from pgmpy.inference import VariableElimination
 from pgmpy.models import BayesianNetwork
+
+from beta_distribution import get_threshold_range
 
 PROBABILITY_DEMOCRATS = 'P(Democrats)'
 PROBABILITY_REPUBLICANS = 'P(Republicans)'
@@ -166,6 +169,35 @@ def create_combined_probabilities():
     return gdp_probabilities, ue_probabilities, combined_df
 
 
+def determine_category(value, file_path):
+    """
+    Determine the category (low, medium, high) for a given value based on thresholds from a file.
+
+    Parameters:
+        value (float): The input number to categorize.
+        file_path (str): Path to the JSON file containing thresholds.
+
+    Returns:
+        str: The category ('low', 'medium', 'high') the value belongs to.
+    """
+    # Load the JSON file
+    categorized_data = pd.read_json(file_path)
+    # Extract thresholds
+    thresholds = categorized_data.get("thresholds", {})
+
+    # Check which category the value belongs to
+    for category, (lower, upper) in thresholds.items():
+        # Handle null values as -inf or inf for bounds
+        lower = float('-inf') if lower is None else lower
+        upper = float('inf') if upper is None else upper
+
+        if lower <= value < upper:
+            return category
+            # return get_threshold_range(categorized_data, category)
+
+    return "Value does not fit into any category"
+
+
 if __name__ == "__main__":
     gdp_cpd, ue_cpd, combined_cpd = create_combined_probabilities()
 
@@ -176,5 +208,18 @@ if __name__ == "__main__":
 
     model, inference = create_bayes_network(feature_data)
 
-    query_result = inference.query(variables=['Party'], evidence={'GDP': 'low', 'UE': 'high'})
+    gdp_file_path = "./data/categorized_data/gdp_avg_over_4_years_categories_with_year.json"
+    ue_file_path = "./data/categorized_data/ue_over_4_years_categories_with_year.json"
+
+    # value_to_check = 3.83 # 2024
+    value_to_check = 1.48 # 2020
+    category_gdp = determine_category(value_to_check, gdp_file_path)
+    print(f"The value {value_to_check} belongs to GDP category: {category_gdp}")
+
+    # value_to_check = 4.16 # 2024
+    value_to_check = 5.0 # 2020
+    category_ue = determine_category(value_to_check, ue_file_path)
+    print(f"The value {value_to_check} belongs to Unemployment category: {category_ue}")
+
+    query_result = inference.query(variables=['Party'], evidence={'GDP': category_gdp, 'UE': category_ue})
     print(query_result)
