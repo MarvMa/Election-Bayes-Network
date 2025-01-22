@@ -5,11 +5,11 @@ import pandas as pd
 from beta_distribution import calculate_and_visualize_distributions
 from data_preparation.categorize_data import process_and_categorize_csv
 
-CATEGORIZED_OUTPUT_DIR = Path("./data/categorized_data")
-BETA_DIST_OUTPUT_DIR = Path("./data/beta-distribution/plots")
-ELECTION_RESULTS_FILE = Path("./data/preprocessed/1900-2024-historical-presidents.csv")
-RAW_UNEMPLOYMENT_RATE = Path("./data/raw/unemployment-raw/raw-unemployment-rates.csv")
-COMBINED_DATA = Path("./data/preprocessed/combined.csv")
+CATEGORIZED_OUTPUT_DIR = Path("../data/categorized_data")
+BETA_DIST_OUTPUT_DIR = Path("../data/beta-distribution/plots")
+ELECTION_RESULTS_FILE = Path("../data/preprocessed/1900-2024-historical-presidents.csv")
+RAW_UNEMPLOYMENT_RATE = Path("../data/raw/unemployment-raw/raw-unemployment-rates.csv")
+COMBINED_DATA = Path("../data/preprocessed/combined.csv")
 NUM_CATEGORIES = 3
 
 #TODO: make this code exportable 
@@ -19,6 +19,7 @@ def main():
 
     generate_unemployment_rate(combined_data)
     generate_gdp_rate(combined_data)
+    generate_dept_rate(combined_data)
 
 
 def generate_unemployment_rate(combined_data: pd.DataFrame):
@@ -50,6 +51,18 @@ def generate_gdp_rate(combined_data: pd.DataFrame):
     calculate_and_visualize_beta_distributions(combined_data,
                                                categorized_gdp_mean_4_years_path, ELECTION_RESULTS_FILE,
                                                BETA_DIST_OUTPUT_DIR, column_to_categorize)
+    
+def generate_dept_rate(combined_data: pd.DataFrame):
+    column_to_categorize = "dept_avg_over_4_years"
+
+    categorized_gdp_mean_4_years_path = categorize_data(combined_data,
+                                                        column_to_categorize, NUM_CATEGORIES,
+                                                        CATEGORIZED_OUTPUT_DIR)
+
+    calculate_and_visualize_beta_distributions(combined_data,
+                                               categorized_gdp_mean_4_years_path, ELECTION_RESULTS_FILE,
+                                               BETA_DIST_OUTPUT_DIR, column_to_categorize)
+
 
 
 def categorize_data(input_file, column_to_categorize, num_categories, output_dir):
