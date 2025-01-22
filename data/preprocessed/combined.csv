@@ -1,4 +1,4 @@
-year,party_simplified,electoralvotes,ue_annual,ue_over_4_years,gdp_avg_over_4_years,gdp-change,dept_change,dept_avg_over_4_years
+year,party_simplified,electoralvotes,ue_annual,ue_over_4_years,gdp_avg_over_4_years,gdp-change,debt_change,debt_avg_over_4_years
 1952,REPUBLICAN,442,3.03,4.39,5.05,4.1,0.0152,0.0067
 1956,REPUBLICAN,457,4.12,4.25,3.32,2.1,-0.0059,0.013
 1960,DEMOCRAT,303,5.54,5.53,2.72,2.6,0.0057,0.0123

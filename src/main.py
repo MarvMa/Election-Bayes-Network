@@ -17,7 +17,7 @@ def run_beta_distribution():
 
     generate_unemployment_rate(combined_data)
     generate_gdp_rate(combined_data)
-    # generate_dept_rate(combined_data)
+    generate_debt_rate(combined_data)
 
 
 def generate_unemployment_rate(combined_data: pd.DataFrame):
@@ -50,8 +50,8 @@ def generate_gdp_rate(combined_data: pd.DataFrame):
                                                categorized_gdp_mean_4_years_path, ELECTION_RESULTS_FILE,
                                                BETA_DIST_OUTPUT_DIR, column_to_categorize)
     
-def generate_dept_rate(combined_data: pd.DataFrame):
-    column_to_categorize = "dept_avg_over_4_years"
+def generate_debt_rate(combined_data: pd.DataFrame):
+    column_to_categorize = "debt_avg_over_4_years"
 
     categorized_gdp_mean_4_years_path = categorize_data(combined_data,
                                                         column_to_categorize, NUM_CATEGORIES,

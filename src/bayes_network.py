@@ -16,6 +16,7 @@ GDP_FILE_PATH_CATEGORIES = "./data/categorized_data/gdp_avg_over_4_years_categor
 UE_FILE_PATH_CATEGORIES = "./data/categorized_data/ue_over_4_years_categories_with_year.json"
 
 
+
 def calculate_probabilities(data: DataFrame, name: str) -> DataFrame:
     probabilities = []
     for category, values in data.items():
