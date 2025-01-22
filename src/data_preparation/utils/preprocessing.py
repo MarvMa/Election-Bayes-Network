@@ -84,32 +84,32 @@ def preprocess_feature_data(src_fpath: str, avg_over_4_years: bool = False):
           df_result = df_result[["year", "party_simplified", "gdp-change", "electoralvotes"]]
           return df_result[["year", "gdp-change"]]
         
-      case feature if feature.is_file() and "dept" in feature.name:
+      case feature if feature.is_file() and "debt" in feature.name:
 
         # reverse year order
         df_feature = df_feature.iloc[::-1]
-        df_feature["dept_change"] = df_feature["dept_outstanding"].pct_change().round(4)
+        df_feature["debt_change"] = df_feature["debt_outstanding"].pct_change().round(4)
         
         if avg_over_4_years:
           print(f"Start processing {src_fpath} with average over 4 year election period...")
           df_feature["Year_group"] = (df_feature["year"] // 4) * 4 + 4
           df_feature.loc[df_feature["year"] % 4 == 0, "Year_group"] -= 4
 
-          dept_over_4_years = df_feature.groupby("Year_group")["dept_change"].mean()
-          df_feature["dept_avg_over_4_years"] = df_feature["Year_group"].map(dept_over_4_years).round(4)
+          debt_over_4_years = df_feature.groupby("Year_group")["debt_change"].mean()
+          df_feature["debt_avg_over_4_years"] = df_feature["Year_group"].map(debt_over_4_years).round(4)
 
           df_election_years = df_feature[df_feature["year"] % 4 == 0]
           df_election_years = df_election_years[(df_election_years["year"] >= 1952) & (df_election_years["year"] <= 2024)]
 
           df_result = pd.merge(df_winners, df_feature, left_on="year", right_on="year", how="inner")
-          df_result = df_result[["year", "party_simplified", "dept_avg_over_4_years", "electoralvotes"]]
-          return df_result[["year", "dept_avg_over_4_years"]]
+          df_result = df_result[["year", "party_simplified", "debt_avg_over_4_years", "electoralvotes"]]
+          return df_result[["year", "debt_avg_over_4_years"]]
         else:
           print(f"Start processing {src_fpath} ...")
           df_feature_downsampled = df_feature[::4].reset_index(drop=True)
           df_result = pd.merge(df_winners, df_feature_downsampled, left_on="year", right_on="year", how="inner")
-          df_result = df_result[["year", "party_simplified", "dept_change", "electoralvotes"]]
-          return df_result[["year", "dept_change"]]
+          df_result = df_result[["year", "party_simplified", "debt_change", "electoralvotes"]]
+          return df_result[["year", "debt_change"]]
 
 
   except FileNotFoundError as e:
@@ -126,7 +126,7 @@ def merge_data_frames():
   file_list = [
     "data/raw/unemployment-raw/raw-unemployment-rates.csv",
     "data/raw/gdp/real_gdp_growth(1).csv",
-    "data/raw/federal-dept/hist-dept-19470930-20240930.csv"
+    "data/raw/federal-debt/hist-debt-19470930-20240930.csv"
   ]
   dest_fpath = "data/preprocessed/combined.csv"
 
@@ -139,10 +139,10 @@ def merge_data_frames():
   df_ue_over_4_years = preprocess_feature_data(src_fpath=Path(file_list[0]), avg_over_4_years=True)
   df_gdp = preprocess_feature_data(src_fpath=Path(file_list[1]), avg_over_4_years=True)
   df_gdp_over_4_years = preprocess_feature_data(src_fpath=Path(file_list[1]), avg_over_4_years=False)
-  df_dept = preprocess_feature_data(src_fpath=Path(file_list[2]), avg_over_4_years=False)
-  df_dept_over_4_year = preprocess_feature_data(src_fpath=Path(file_list[2]), avg_over_4_years=True)
+  df_debt = preprocess_feature_data(src_fpath=Path(file_list[2]), avg_over_4_years=False)
+  df_debt_over_4_year = preprocess_feature_data(src_fpath=Path(file_list[2]), avg_over_4_years=True)
 
-  dfs = [df_winners, df_ue_annual, df_ue_over_4_years, df_gdp, df_gdp_over_4_years, df_dept, df_dept_over_4_year]
+  dfs = [df_winners, df_ue_annual, df_ue_over_4_years, df_gdp, df_gdp_over_4_years, df_debt, df_debt_over_4_year]
   df_final = dfs[0]
 
   for df in dfs[1:]:
