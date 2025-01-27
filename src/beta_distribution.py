@@ -6,6 +6,8 @@ from pathlib import Path
 from scipy.stats import beta
 import matplotlib.pyplot as plt
 
+ELECTION_SEATS_TOTAL = 538
+
 
 def fit_beta_distribution(alpha_probs, beta_probs):
     """
@@ -75,20 +77,19 @@ def calculate_yearly_probabilities_using_categories(categorized_data, election_r
     for category_name, categorized_values in categorized_data["categorized_data"].items():
         alpha_probs = [1]  # Probabilities for Democrats
         beta_probs = [1]  # Probabilities for Republicans
-        electorial_votes_total = 538
 
         for entry in categorized_values:
             year = entry["year"]
             electoral_votes = feature_data.loc[feature_data["year"] == year, "electoralvotes"].values[0]
 
             if election_results[year] == "DEMOCRAT":
-                alpha_probs.append(electoral_votes / electorial_votes_total)
+                alpha_probs.append(electoral_votes / ELECTION_SEATS_TOTAL)
                 beta_probs.append(
-                    (electorial_votes_total - electoral_votes) / electorial_votes_total)
+                    (ELECTION_SEATS_TOTAL - electoral_votes) / ELECTION_SEATS_TOTAL)
             elif election_results[year] == "REPUBLICAN":
                 alpha_probs.append(
-                    (electorial_votes_total - electoral_votes) / electorial_votes_total)
-                beta_probs.append(electoral_votes / electorial_votes_total)
+                    (ELECTION_SEATS_TOTAL - electoral_votes) / ELECTION_SEATS_TOTAL)
+                beta_probs.append(electoral_votes / ELECTION_SEATS_TOTAL)
 
             category_probs[category_name] = {
                 "alpha": alpha_probs,
